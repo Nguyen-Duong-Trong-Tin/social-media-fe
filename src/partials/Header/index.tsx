@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { BellOutlined, SearchOutlined } from "@ant-design/icons";
 import { toast } from "react-toastify";
-import { deleteCookie, getCookie } from "@/helpers/cookies";
+import { getCookie } from "@/helpers/cookies";
+import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import NotificationType from "@/enums/notification.enum";
 import {
@@ -27,6 +28,7 @@ function Header() {
   const userId = getCookie("userId");
   const [searchText, setSearchText] = useState("");
   const { counts, refreshCounts } = useNotifications();
+  const { logout } = useAuth();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<
     {
@@ -65,12 +67,8 @@ function Header() {
     navigate(`/friends`);
   };
 
-  const handleLogout = () => {
-    deleteCookie("userId");
-    deleteCookie("userSlug");
-    deleteCookie("accessToken");
-    deleteCookie("refreshToken");
-
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 

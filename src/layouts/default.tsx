@@ -6,8 +6,9 @@ import { MessageOutlined } from "@ant-design/icons";
 import Footer from "@/partials/Footer";
 
 import Header from "../partials/Header";
-import { deleteCookie, getCookie, setCookie } from "../helpers/cookies";
-import { authRefreshToken, authVerifyAccessToken } from "../services/auth";
+import { getCookie } from "../helpers/cookies";
+import { getLoginUrl } from "../helpers/session";
+import { verifyToken } from "../services/authApi";
 import { useNotifications } from "@/contexts/NotificationContext";
 
 import "./layoutDefault.css";
@@ -17,36 +18,13 @@ function LayoutDefault() {
   const { counts } = useNotifications();
 
   useEffect(() => {
-    const checkAuth = async () => {
-      // Check access token
-      try {
-        const accessToken = getCookie("accessToken");
+    if (!getCookie("accessToken")) {
+      navigate(getLoginUrl(), { replace: true });
+      return;
+    }
 
-        await authVerifyAccessToken({
-          accessToken,
-        });
-      } catch (e) {
-        const { status } = e as { status: number };
-
-        // Refresh token
-        if (status !== 500) {
-          try {
-            const refreshToken = getCookie("refreshToken");
-            const {
-              data: { data },
-            } = await authRefreshToken({ refreshToken });
-
-            setCookie("accessToken", data.accessToken, 3);
-          } catch {
-            deleteCookie("accessToken");
-            deleteCookie("refreshToken");
-
-            navigate("/login");
-          }
-        }
-      }
-    };
-    checkAuth();
+    // http.ts refreshes an expired token and goes to the login page when the session is over
+    verifyToken().catch(() => undefined);
   }, [navigate]);
 
   return (
