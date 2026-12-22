@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 
 import type {
   IBreakoutTarget,
+  ICallee,
   IMeetingDetail,
   IMeetingJoin,
 } from "@/interfaces/meeting.interface";
@@ -94,6 +95,8 @@ export interface MeetingRoomProps {
   effectProcessor: VideoCaptureOptions["processor"];
   /** The user has just created this meeting to start it right away. */
   isInstant: boolean;
+  /** People to call as soon as the room opens. */
+  callees: ICallee[];
   onSwitch: SwitchRoom;
   onLeft: (reason?: DisconnectReason) => void;
 }
@@ -106,6 +109,7 @@ function MeetingRoom({
   choices,
   effectProcessor,
   isInstant,
+  callees,
   onSwitch,
   onLeft,
 }: MeetingRoomProps) {
@@ -164,7 +168,10 @@ function MeetingRoom({
                       <CaptionsProvider>
                         <ActivitiesProvider>
                           <BreakoutProvider onSwitch={onSwitch}>
-                            <RoomStage isInstant={isInstant} />
+                            <RoomStage
+                              isInstant={isInstant}
+                              callees={callees}
+                            />
                           </BreakoutProvider>
                         </ActivitiesProvider>
                       </CaptionsProvider>

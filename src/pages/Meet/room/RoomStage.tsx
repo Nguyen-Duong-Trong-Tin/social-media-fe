@@ -1,6 +1,12 @@
+import { useRoomContext } from "@livekit/components-react";
 import { useState } from "react";
+import { toast } from "react-toastify";
+
+import type { ICallee } from "@/interfaces/meeting.interface";
+import { ringUsers } from "@/services/meetingApi";
 
 import InviteModal from "../components/InviteModal";
+import { getMeetingErrorMessage } from "../utils/meetingError";
 import ControlBar from "./ControlBar";
 import { useHand } from "./hooks/useHand";
 import {
@@ -19,14 +25,22 @@ import JoinRequestNotice from "./overlays/JoinRequestNotice";
 import LayoutDialog from "./overlays/LayoutDialog";
 import MeetingReadyCard from "./overlays/MeetingReadyCard";
 import { FlyingReactions, ReactionBar } from "./overlays/Reactions";
+import OutgoingCall from "./overlays/OutgoingCall";
 import RoomBanners from "./overlays/RoomBanners";
 import SettingsDialog from "./overlays/SettingsDialog";
 import ShortcutsDialog from "./overlays/ShortcutsDialog";
 import StatusBadges from "./overlays/StatusBadges";
 import SidePanel from "./panels/SidePanel";
 
+interface RoomStageProps {
+  isInstant: boolean;
+  /** People to call as soon as the room opens. */
+  callees: ICallee[];
+}
+
 /** Everything on the screen during the call. */
-function RoomStage({ isInstant }: { isInstant: boolean }) {
+function RoomStage({ isInstant, callees }: RoomStageProps) {
+  const room = useRoomContext();
   const { code, breakout, dialog, setDialog } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const { toggleHand } = useHand();
@@ -43,6 +57,19 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
     ...(breakout ? [] : [{ code: "KeyH", alt: true, action: toggleHand }]),
   ]);
 
+  const handleCall = async ({ id, fullName }: ICallee) => {
+    if (room.getParticipantByIdentity(`user-${id}`)) {
+      toast.info(`${fullName} đang ở trong cuộc họp`);
+      return;
+    }
+    try {
+      await ringUsers(code, [id]);
+      toast.info(`Đang gọi ${fullName}…`, { toastId: `ring-${id}` });
+    } catch (error) {
+      toast.error(getMeetingErrorMessage(error, "Không gọi được"));
+    }
+  };
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#202124] text-[#e8eaed]">
       <div className="flex min-h-0 flex-1 gap-4 px-4 pt-4">
@@ -52,6 +79,7 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
           <RoomLayout />
           <CaptionsOverlay />
           <FlyingReactions />
+          <OutgoingCall callees={callees} />
         </main>
         <SidePanel />
       </div>
@@ -71,6 +99,7 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
         open={dialog === "invite"}
         code={code}
         canInvite={canModerate}
+        onCall={handleCall}
         onClose={() => setDialog(null)}
       />
       <LayoutDialog />

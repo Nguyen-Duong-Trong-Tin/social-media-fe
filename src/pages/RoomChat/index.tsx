@@ -359,6 +359,8 @@ function RoomChat() {
     setIsCameraOff(false);
   };
 
+  // TODO: replace with useStartCall from "@/hooks/useStartCall" once this page gets its data from the Java
+  // backend. Until then the friend only has the id of the old Node backend, which cannot be called.
   const startCall = async (callType: "audio" | "video") => {
     if (!accessToken || !userId || !roomChatId) {
       toast.error("Unable to start call.");

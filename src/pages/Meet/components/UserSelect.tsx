@@ -1,7 +1,7 @@
-import { Select, Spin } from "antd";
+import { Button, Select, Spin } from "antd";
 import { useEffect, useRef, useState } from "react";
 
-import type { IUserBrief } from "@/interfaces/meeting.interface";
+import type { ICallee } from "@/interfaces/meeting.interface";
 import { searchUsers } from "@/services/userApi";
 
 import UserAvatar from "./UserAvatar";
@@ -9,13 +9,15 @@ import UserAvatar from "./UserAvatar";
 const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
 
-export type SelectedUser = Pick<IUserBrief, "id" | "fullName" | "avatar">;
+export type SelectedUser = ICallee;
 
 interface UserSelectProps {
   id?: string;
   value?: SelectedUser[];
   onChange?: (users: SelectedUser[]) => void;
   placeholder?: string;
+  /** Adds a button to call a person right away. */
+  onCall?: (user: SelectedUser) => void;
 }
 
 /** Picks several people by searching them. Works as an antd form field. */
@@ -24,6 +26,7 @@ function UserSelect({
   value = [],
   onChange,
   placeholder = "Nhập tên hoặc email",
+  onCall,
 }: UserSelectProps) {
   const [found, setFound] = useState<SelectedUser[]>([]);
   const [query, setQuery] = useState("");
@@ -76,7 +79,20 @@ function UserSelect({
       mode="multiple"
       className="w-full"
       labelInValue
-      value={value.map((user) => ({ value: user.id, label: user.fullName }))}
+      value={value.map((user) => ({
+        value: user.id,
+        label: (
+          <span className="flex h-full items-center gap-1.5">
+            <UserAvatar
+              userId={user.id}
+              name={user.fullName}
+              avatar={user.avatar}
+              size={18}
+            />
+            {user.fullName}
+          </span>
+        ),
+      }))}
       options={options}
       onChange={handleChange}
       showSearch={{ filterOption: false, onSearch: handleSearch }}
@@ -98,7 +114,20 @@ function UserSelect({
             avatar={data.user.avatar}
             size={24}
           />
-          {data.user.fullName}
+          <span className="min-w-0 flex-1 truncate">{data.user.fullName}</span>
+          {onCall && (
+            <Button
+              size="small"
+              aria-label={`Gọi ${data.user.fullName}`}
+              onClick={(event) => {
+                // Not also picked for the invitation
+                event.stopPropagation();
+                onCall(data.user);
+              }}
+            >
+              Gọi
+            </Button>
+          )}
         </span>
       )}
     />

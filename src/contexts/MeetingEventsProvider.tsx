@@ -68,6 +68,8 @@ export function MeetingEventsProvider({ children }: { children: ReactNode }) {
 
   useMeetingEvent(["RING", "RING_CANCELED"], (event) => {
     if (event.type === "RING") {
+      // The ringing says it better
+      toast.dismiss(`MEETING_STARTED-${event.meetingCode}`);
       setRing(event);
       return;
     }
@@ -103,7 +105,7 @@ export function MeetingEventsProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "MEETING_STARTED": {
-          if (isOnMeetingPage) break;
+          if (isOnMeetingPage || ring?.meetingCode === event.meetingCode) break;
           const { title, groupName } = event.data;
           notify(
             event,

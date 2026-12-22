@@ -18,10 +18,18 @@ interface InviteModalProps {
   code: string;
   /** Others can only share the link. */
   canInvite: boolean;
+  /** Calls a person into the running meeting. */
+  onCall: (user: SelectedUser) => void;
   onClose: () => void;
 }
 
-function InviteModal({ open, code, canInvite, onClose }: InviteModalProps) {
+function InviteModal({
+  open,
+  code,
+  canInvite,
+  onCall,
+  onClose,
+}: InviteModalProps) {
   return (
     <Modal
       open={open}
@@ -31,7 +39,9 @@ function InviteModal({ open, code, canInvite, onClose }: InviteModalProps) {
       title="Thêm người"
     >
       <div className="flex flex-col gap-5 pt-1">
-        {canInvite && <InviteForm code={code} onDone={onClose} />}
+        {canInvite && (
+          <InviteForm code={code} onCall={onCall} onDone={onClose} />
+        )}
         <div className="flex flex-col gap-1.5">
           <span className="text-sm">Hoặc chia sẻ đường liên kết</span>
           <div className="flex gap-2">
@@ -53,7 +63,13 @@ function InviteModal({ open, code, canInvite, onClose }: InviteModalProps) {
   );
 }
 
-function InviteForm({ code, onDone }: { code: string; onDone: () => void }) {
+interface InviteFormProps {
+  code: string;
+  onCall: (user: SelectedUser) => void;
+  onDone: () => void;
+}
+
+function InviteForm({ code, onCall, onDone }: InviteFormProps) {
   const [users, setUsers] = useState<SelectedUser[]>([]);
   const [emails, setEmails] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -83,7 +99,12 @@ function InviteForm({ code, onDone }: { code: string; onDone: () => void }) {
     <>
       <div className="flex flex-col gap-1.5">
         <span className="text-sm">Mời người đã có tài khoản</span>
-        <UserSelect id="invite-users" value={users} onChange={setUsers} />
+        <UserSelect
+          id="invite-users"
+          value={users}
+          onChange={setUsers}
+          onCall={onCall}
+        />
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-sm">Mời qua email</span>

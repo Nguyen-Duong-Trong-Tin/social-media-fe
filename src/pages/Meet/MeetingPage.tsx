@@ -5,6 +5,7 @@ import type { VideoCaptureOptions } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Navigate,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -15,8 +16,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getCookie } from "@/helpers/cookies";
 import { getLoginUrl } from "@/helpers/session";
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
+import type { CallState } from "@/hooks/useStartCall";
 import type {
   IBreakoutTarget,
+  ICallee,
   IMeetingDetail,
   IMeetingJoin,
   MeetingJoinMode,
@@ -70,6 +73,15 @@ const JOIN_MODE_BY_ERROR: Record<string, MeetingJoinMode> = {
   ACCESS_DENIED: "DENIED",
 };
 
+/**
+ * People to call after entering. A link alone calls nobody, or anyone could make the user call others by sending it.
+ */
+const readCallees = (ring: string | null, state: unknown): ICallee[] => {
+  const ids = ring?.split(",").map(Number) ?? [];
+  const callees = (state as CallState | null)?.callees ?? [];
+  return callees.filter(({ id }) => ids.includes(id));
+};
+
 const isNotFound = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 404;
 
@@ -113,6 +125,7 @@ function InvalidMeeting() {
 function Meeting({ code }: { code: string }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: locationState } = useLocation();
   const { currentUser } = useAuth();
   const choices = useDeviceChoices();
   const { setMutedOnEntry, setCameraEnabled, effect } = choices;
@@ -125,6 +138,9 @@ function Meeting({ code }: { code: string }) {
   const [effectProcessor, setEffectProcessor] =
     useState<VideoCaptureOptions["processor"]>();
   const [isInstant, setIsInstant] = useState(false);
+  const [callees, setCallees] = useState(() =>
+    readCallees(searchParams.get("ring"), locationState),
+  );
   const [skipLobby, setSkipLobby] = useState(
     () => searchParams.has("instant") || searchParams.has("autojoin"),
   );
@@ -251,6 +267,7 @@ function Meeting({ code }: { code: string }) {
         );
         setEffectProcessor(processor ?? undefined);
         setIsInstant(false);
+        setCallees([]);
         return true;
       } catch (error) {
         toast.error(getMeetingErrorMessage(error, "Không chuyển phòng được"));
@@ -265,6 +282,7 @@ function Meeting({ code }: { code: string }) {
   const showLeft = (reason?: DisconnectReason) => {
     setLeftReason(reason);
     setIsInstant(false);
+    setCallees([]);
     setSkipLobby(false);
     setView("left");
   };
@@ -307,6 +325,7 @@ function Meeting({ code }: { code: string }) {
     const rest = new URLSearchParams(searchParams);
     rest.delete("instant");
     rest.delete("autojoin");
+    rest.delete("ring");
     setSearchParams(rest, { replace: true });
 
     if (view === "lobby" && joinMode === "DIRECT") {
@@ -458,6 +477,7 @@ function Meeting({ code }: { code: string }) {
         choices={choices}
         effectProcessor={effectProcessor}
         isInstant={isInstant}
+        callees={callees}
         onSwitch={handleSwitch}
         onLeft={handleLeft}
       />

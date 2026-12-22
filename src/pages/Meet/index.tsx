@@ -14,6 +14,7 @@ import { useMeetingEvent } from "@/hooks/useMeetingEvent";
 import type { IMeeting } from "@/interfaces/meeting.interface";
 import { createMeeting, findMeetings } from "@/services/meetingApi";
 
+import CallCard from "./components/CallCard";
 import MeetingLinkModal from "./components/MeetingLinkModal";
 import MeetingList from "./components/MeetingList";
 import MeetingNotesModal from "./components/MeetingNotesModal";
@@ -171,6 +172,8 @@ function MeetPage() {
               )}
             </div>
           </div>
+
+          <CallCard />
         </div>
 
         <div className="flex flex-col gap-8">

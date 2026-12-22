@@ -302,3 +302,6 @@ export interface IBreakoutRoom extends IBreakoutTarget {
   closing: boolean;
   members: IBreakoutMember[];
 }
+
+/** Somebody to call. */
+export type ICallee = Pick<IUserBrief, "id" | "fullName" | "avatar">;
