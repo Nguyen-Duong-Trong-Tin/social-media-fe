@@ -82,6 +82,7 @@ export function MeetingEventsProvider({ children }: { children: ReactNode }) {
       "MEETING_STARTED",
       "MEETING_REMINDER",
       "RECORDING_READY",
+      "NOTES_READY",
     ],
     (event) => {
       const path = `/meet/${event.meetingCode}`;
@@ -129,6 +130,14 @@ export function MeetingEventsProvider({ children }: { children: ReactNode }) {
             `Bản ghi của '${event.data.title}' đã sẵn sàng`,
             "Xem",
             `/meet?recordings=${event.meetingCode}`,
+          );
+          break;
+        case "NOTES_READY":
+          notify(
+            event,
+            `Ghi chú AI của '${event.data.title}' đã sẵn sàng`,
+            "Xem",
+            `/meet?notes=${event.meetingCode}&session=${event.data.sessionId}`,
           );
           break;
       }

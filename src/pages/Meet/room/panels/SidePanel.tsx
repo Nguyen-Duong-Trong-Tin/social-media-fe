@@ -12,6 +12,7 @@ import ChatPanel from "./ChatPanel";
 import DetailsPanel from "./DetailsPanel";
 import EffectsPanel from "./EffectsPanel";
 import HostPanel from "./HostPanel";
+import NotesPanel from "./NotesPanel";
 import PeoplePanel from "./PeoplePanel";
 import RecordingPanel from "./RecordingPanel";
 
@@ -24,6 +25,7 @@ const TITLES: Record<PanelName, string> = {
   recording: "Ghi lại",
   effects: "Hiệu ứng",
   captions: "Phụ đề và bản chép lời",
+  notes: "Ghi chú cho tôi",
 };
 
 const CONTENTS: Record<PanelName, ReactNode> = {
@@ -35,6 +37,7 @@ const CONTENTS: Record<PanelName, ReactNode> = {
   recording: <RecordingPanel />,
   effects: <EffectsPanel />,
   captions: <CaptionsPanel />,
+  notes: <NotesPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */

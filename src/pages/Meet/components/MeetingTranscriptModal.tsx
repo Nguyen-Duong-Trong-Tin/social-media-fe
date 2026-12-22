@@ -1,21 +1,18 @@
 import { DownloadOutlined } from "@ant-design/icons";
-import { Button, Empty, Modal, Result, Select, Spin } from "antd";
+import { Button, Empty, Modal, Result, Spin } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
 import { downloadFile } from "@/helpers/file";
-import type {
-  IMeetingSession,
-  ITranscriptSegment,
-} from "@/interfaces/meeting.interface";
-import {
-  exportTranscript,
-  getMeetingSessions,
-  getTranscript,
-} from "@/services/meetingApi";
+import type { ITranscriptSegment } from "@/interfaces/meeting.interface";
+import { exportTranscript, getTranscript } from "@/services/meetingApi";
 
-import { getMeetingErrorCode, getMeetingErrorMessage } from "../utils/meetingError";
+import {
+  getMeetingErrorCode,
+  getMeetingErrorMessage,
+} from "../utils/meetingError";
+import SessionPicker from "./SessionPicker";
 
 interface MeetingTranscriptModalProps {
   /** The modal is open while there is a code. */
@@ -43,55 +40,16 @@ function MeetingTranscriptModal({
         (sessionId ? (
           <Transcript key={sessionId} code={code} sessionId={sessionId} />
         ) : (
-          <SessionTranscripts key={code} code={code} />
+          <SessionPicker
+            key={code}
+            code={code}
+            canPick={({ hasTranscript }) => hasTranscript}
+            empty={<NoTranscript />}
+          >
+            {({ id }) => <Transcript key={id} code={code} sessionId={id} />}
+          </SessionPicker>
         ))}
     </Modal>
-  );
-}
-
-function SessionTranscripts({ code }: { code: string }) {
-  const [sessions, setSessions] = useState<IMeetingSession[] | null>(null);
-  const [selectedId, setSelectedId] = useState<number>();
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-    getMeetingSessions(code)
-      .then((all) => {
-        if (ignore) return;
-        const withTranscript = all.filter((session) => session.hasTranscript);
-        setSessions(withTranscript);
-        setSelectedId(withTranscript[0]?.id);
-      })
-      .catch((reason: unknown) => {
-        if (!ignore) {
-          setError(
-            getMeetingErrorMessage(reason, "Không tải được các buổi họp"),
-          );
-        }
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [code]);
-
-  if (error) return <Result status="info" title={error} />;
-  if (!sessions) return <Spin className="my-10 w-full" />;
-  if (!selectedId) return <NoTranscript />;
-  return (
-    <>
-      <Select
-        aria-label="Buổi họp"
-        className="mb-3 w-full max-w-72"
-        value={selectedId}
-        onChange={setSelectedId}
-        options={sessions.map(({ id, startedAt }) => ({
-          value: id,
-          label: `Buổi họp ${dayjs(startedAt).format("HH:mm DD/MM/YYYY")}`,
-        }))}
-      />
-      <Transcript key={selectedId} code={code} sessionId={selectedId} />
-    </>
   );
 }
 

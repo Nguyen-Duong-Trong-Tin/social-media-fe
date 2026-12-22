@@ -235,8 +235,9 @@ export const exportTranscript = (code: string, sessionId: number) =>
 export const enableNotes = (code: string) =>
   unwrap<null>(http.post(`${BASE}/${code}/notes/enable`));
 
+/** Null when nobody asked for notes of that session. */
 export const getNotes = (code: string, sessionId: number) =>
-  unwrap<IMeetingNotes>(
+  unwrap<IMeetingNotes | null>(
     http.get(`${BASE}/${code}/sessions/${sessionId}/notes`),
   );
 

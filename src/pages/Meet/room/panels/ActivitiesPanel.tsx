@@ -39,6 +39,8 @@ const ACTIVITIES: Activity[] = [
     icon: <NotebookPen />,
     title: "Ghi chú cho tôi",
     description: "Tự động tóm tắt nội dung cuộc họp",
+    panel: "notes",
+    hostOnly: true,
   },
   {
     icon: <ListChecks />,

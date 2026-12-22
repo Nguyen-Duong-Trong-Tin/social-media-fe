@@ -16,6 +16,7 @@ import { createMeeting, findMeetings } from "@/services/meetingApi";
 
 import MeetingLinkModal from "./components/MeetingLinkModal";
 import MeetingList from "./components/MeetingList";
+import MeetingNotesModal from "./components/MeetingNotesModal";
 import MeetingRecordingsModal from "./components/MeetingRecordingsModal";
 import ScheduleMeetingModal from "./components/ScheduleMeetingModal";
 import { normalizeMeetingCode } from "./utils/meetingCode";
@@ -193,6 +194,13 @@ function MeetPage() {
       />
       <MeetingRecordingsModal
         code={normalizeMeetingCode(searchParams.get("recordings") ?? "")}
+        onClose={() => setSearchParams({}, { replace: true })}
+      />
+      {/* Only hosts are told about notes, so only they come here */}
+      <MeetingNotesModal
+        code={normalizeMeetingCode(searchParams.get("notes") ?? "")}
+        sessionId={Number(searchParams.get("session")) || undefined}
+        canGenerate
         onClose={() => setSearchParams({}, { replace: true })}
       />
     </ConfigProvider>

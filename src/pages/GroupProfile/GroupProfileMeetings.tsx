@@ -22,6 +22,7 @@ import type {
 import AttendanceModal from "@/pages/Meet/components/AttendanceModal";
 import MeetingLinkModal from "@/pages/Meet/components/MeetingLinkModal";
 import MeetingList from "@/pages/Meet/components/MeetingList";
+import MeetingNotesModal from "@/pages/Meet/components/MeetingNotesModal";
 import MeetingRecordingsModal from "@/pages/Meet/components/MeetingRecordingsModal";
 import MeetingTranscriptModal from "@/pages/Meet/components/MeetingTranscriptModal";
 import ScheduleMeetingModal from "@/pages/Meet/components/ScheduleMeetingModal";
@@ -112,6 +113,7 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
   const [attended, setAttended] = useState<IMeetingSession | null>(null);
   const [recorded, setRecorded] = useState<IMeetingSession | null>(null);
   const [transcribed, setTranscribed] = useState<IMeetingSession | null>(null);
+  const [noted, setNoted] = useState<IMeetingSession | null>(null);
 
   const loadMeetings = useCallback(async () => {
     try {
@@ -217,6 +219,11 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
           {session.hasTranscript && (
             <Button size="small" onClick={() => setTranscribed(session)}>
               Bản chép lời
+            </Button>
+          )}
+          {(session.hasNotes || (isManager && session.endedAt)) && (
+            <Button size="small" onClick={() => setNoted(session)}>
+              Ghi chú AI
             </Button>
           )}
           {isManager && (
@@ -333,6 +340,12 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
         code={transcribed?.meetingCode ?? null}
         sessionId={transcribed?.id}
         onClose={() => setTranscribed(null)}
+      />
+      <MeetingNotesModal
+        code={noted?.meetingCode ?? null}
+        sessionId={noted?.id}
+        canGenerate={isManager}
+        onClose={() => setNoted(null)}
       />
     </div>
   );

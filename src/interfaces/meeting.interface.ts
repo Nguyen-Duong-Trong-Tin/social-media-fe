@@ -119,6 +119,8 @@ export interface IMeetingSession {
   participantCount: number;
   recordingCount: number;
   hasTranscript: boolean;
+  /** Also while they are being made, or when that failed. */
+  hasNotes: boolean;
 }
 
 export interface IMeetingAttendance {
@@ -201,6 +203,8 @@ export interface IMeetingNotes {
   source: "TRANSCRIPT" | "AUDIO" | null;
   contentMarkdown: string | null;
   model: string | null;
+  /** Why there are none, for the user. */
+  error: string | null;
   updatedAt: string;
 }
 

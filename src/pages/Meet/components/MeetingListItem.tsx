@@ -4,6 +4,7 @@ import {
   EditOutlined,
   FileTextOutlined,
   PlaySquareOutlined,
+  RobotOutlined,
 } from "@ant-design/icons";
 import { Button, Popconfirm, Tooltip } from "antd";
 import dayjs from "dayjs";
@@ -19,6 +20,7 @@ interface MeetingListItemProps {
   onJoin: () => void;
   onShowRecordings: () => void;
   onShowTranscript: () => void;
+  onShowNotes: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }
@@ -30,6 +32,7 @@ function MeetingListItem({
   onJoin,
   onShowRecordings,
   onShowTranscript,
+  onShowNotes,
   onEdit,
   onDelete,
 }: MeetingListItemProps) {
@@ -92,15 +95,26 @@ function MeetingListItem({
           </>
         )}
         {isHost && (
-          <Tooltip title="Bản chép lời">
-            <Button
-              type="text"
-              shape="circle"
-              icon={<FileTextOutlined />}
-              aria-label={`Bản chép lời của ${meeting.title}`}
-              onClick={onShowTranscript}
-            />
-          </Tooltip>
+          <>
+            <Tooltip title="Bản chép lời">
+              <Button
+                type="text"
+                shape="circle"
+                icon={<FileTextOutlined />}
+                aria-label={`Bản chép lời của ${meeting.title}`}
+                onClick={onShowTranscript}
+              />
+            </Tooltip>
+            <Tooltip title="Ghi chú AI">
+              <Button
+                type="text"
+                shape="circle"
+                icon={<RobotOutlined />}
+                aria-label={`Ghi chú AI của ${meeting.title}`}
+                onClick={onShowNotes}
+              />
+            </Tooltip>
+          </>
         )}
         <Tooltip title="Bản ghi">
           <Button
