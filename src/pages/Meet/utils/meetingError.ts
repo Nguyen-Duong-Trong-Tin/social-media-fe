@@ -13,8 +13,8 @@ const MESSAGES: Record<string, string> = {
   ALREADY_RECORDING: "Cuộc họp đang được ghi hình",
   NOT_RECORDING: "Cuộc họp không được ghi hình",
   RECORDING_NOT_READY: "Bản ghi chưa sẵn sàng",
-  TOO_MANY_REQUESTS: "Bạn thao tác quá nhanh, hãy thử lại sau ít phút",
-  LIVEKIT_UNAVAILABLE: "Máy chủ họp đang gặp sự cố, hãy thử lại sau",
+  TOO_MANY_REQUESTS: "Bạn thao tác quá nhanh, hãy thử lại sau giây lát",
+  LIVEKIT_UNAVAILABLE: "Máy chủ họp tạm thời không khả dụng, vui lòng thử lại",
 };
 
 /** Error code of contract section 7, or "" when the backend sent something else. */

@@ -19,7 +19,6 @@ import MessagesPage from "@/pages/Messages";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import MeetPage from "@/pages/Meet";
-import MeetingPage from "@/pages/Meet/MeetingPage";
 
 const router = createBrowserRouter([
   {
@@ -82,7 +81,11 @@ const router = createBrowserRouter([
       {
         // Full screen, so it is outside LayoutDefault
         path: "meet/:code",
-        element: <MeetingPage />,
+        // Loaded on demand: the video libraries are big and only used here
+        lazy: async () => ({
+          Component: (await import("@/pages/Meet/MeetingPage")).default,
+        }),
+        hydrateFallbackElement: <></>,
       },
       {
         path: "login",

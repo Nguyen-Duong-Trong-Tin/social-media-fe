@@ -1,8 +1,399 @@
+import { Button, ConfigProvider, Spin } from "antd";
+import axios from "axios";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+import { toast } from "react-toastify";
+
+import { useAuth } from "@/contexts/AuthContext";
+import { getCookie } from "@/helpers/cookies";
+import { getLoginUrl } from "@/helpers/session";
+import { useMeetingEvent } from "@/hooks/useMeetingEvent";
+import type {
+  IMeetingDetail,
+  IMeetingJoin,
+  MeetingJoinMode,
+} from "@/interfaces/meeting.interface";
+import {
+  cancelJoinRequest,
+  createJoinRequest,
+  getMeeting,
+  getMyJoinRequest,
+  joinMeeting,
+} from "@/services/meetingApi";
+
+import MessageScreen from "./components/MessageScreen";
+import { useDeviceChoices } from "./hooks/useDeviceChoices";
+import AskingScreen from "./prejoin/AskingScreen";
+import LobbyLayout from "./prejoin/LobbyLayout";
+import PreJoinScreen from "./prejoin/PreJoinScreen";
+import MeetingRoom from "./room/MeetingRoom";
+import { normalizeMeetingCode } from "./utils/meetingCode";
+import { getMeetingErrorCode, getMeetingErrorMessage } from "./utils/meetingError";
+
+const LOBBY_REFRESH_MS = 5000;
+const ASKING_REFRESH_MS = 3000;
+
+/** The host not being there and the host refusing are join modes of the lobby. */
+type View =
+  | "loading"
+  | "lobby"
+  | "asking"
+  | "askDenied"
+  | "joining"
+  | "inCall"
+  | "left"
+  | "ended"
+  | "invalid"
+  | "error";
+
+/** Join mode the backend answers with when it refuses to let the user in. */
+const JOIN_MODE_BY_ERROR: Record<string, MeetingJoinMode> = {
+  ASK_TO_JOIN: "ASK",
+  WAIT_FOR_HOST: "WAIT_FOR_HOST",
+  MEETING_NOT_LIVE: "WAIT_FOR_HOST",
+  ACCESS_DENIED: "DENIED",
+};
+
+const isNotFound = (error: unknown) =>
+  axios.isAxiosError(error) && error.response?.status === 404;
+
 function MeetingPage() {
+  const { code: rawCode = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const code = normalizeMeetingCode(rawCode);
+
+  if (!getCookie("accessToken")) {
+    return <Navigate to={getLoginUrl()} replace />;
+  }
+  if (!code) {
+    return <InvalidMeeting />;
+  }
+  if (code !== rawCode) {
+    return <Navigate to={`/meet/${code}?${searchParams}`} replace />;
+  }
   return (
-    <div className="flex min-h-screen items-center justify-center text-[#202124]">
-      Đang phát triển
-    </div>
+    <ConfigProvider theme={{ token: { colorPrimary: "#1a73e8" } }}>
+      {/* The key starts over when the user goes from one meeting to another */}
+      <Meeting key={code} code={code} />
+    </ConfigProvider>
+  );
+}
+
+function InvalidMeeting() {
+  const navigate = useNavigate();
+
+  return (
+    <MessageScreen
+      title="Không tìm thấy cuộc họp"
+      description="Hãy kiểm tra lại mã hoặc đường liên kết"
+    >
+      <Button type="primary" size="large" onClick={() => navigate("/meet")}>
+        Quay lại màn hình chính
+      </Button>
+    </MessageScreen>
+  );
+}
+
+function Meeting({ code }: { code: string }) {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { currentUser } = useAuth();
+  const choices = useDeviceChoices();
+  const { setMutedOnEntry } = choices;
+
+  const [view, setView] = useState<View>("loading");
+  const [meeting, setMeeting] = useState<IMeetingDetail | null>(null);
+  const [join, setJoin] = useState<IMeetingJoin | null>(null);
+  const [isInstant, setIsInstant] = useState(false);
+  const [skipLobby, setSkipLobby] = useState(
+    () => searchParams.has("instant") || searchParams.has("autojoin"),
+  );
+  const isJoining = useRef(false);
+
+  const joinMode = meeting?.joinMode;
+  const title = meeting?.title;
+
+  useEffect(() => {
+    if (!title) return;
+
+    const previousTitle = document.title;
+    document.title = `${title} – EduMeet`;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [title]);
+
+  const load = useCallback(async () => {
+    try {
+      const loaded = await getMeeting(code);
+      setMeeting(loaded);
+      setMutedOnEntry(loaded.muteOnEntry);
+      setView("lobby");
+    } catch (error) {
+      setView(isNotFound(error) ? "invalid" : "error");
+    }
+    // setMutedOnEntry is a state setter
+  }, [code, setMutedOnEntry]);
+
+  /** Updates the lobby in the background; a failure is retried by the next one. */
+  const refresh = useCallback(async () => {
+    try {
+      const loaded = await getMeeting(code);
+      setMeeting(loaded);
+      return loaded;
+    } catch (error) {
+      if (isNotFound(error)) setView("ended");
+      return null;
+    }
+  }, [code]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleRefused = useCallback((error: unknown) => {
+    setSkipLobby(false);
+    if (isNotFound(error)) {
+      setView("ended");
+      return;
+    }
+
+    const newJoinMode = JOIN_MODE_BY_ERROR[getMeetingErrorCode(error)];
+    if (newJoinMode) {
+      setMeeting((old) => old && { ...old, joinMode: newJoinMode });
+    } else {
+      toast.error(
+        getMeetingErrorMessage(error, "Không vào được cuộc họp, hãy thử lại"),
+      );
+    }
+    setView("lobby");
+  }, []);
+
+  const handleJoin = useCallback(async () => {
+    // An approval can arrive from the event and from the polling at the same time
+    if (isJoining.current) return;
+
+    isJoining.current = true;
+    setView("joining");
+    try {
+      setJoin(await joinMeeting(code));
+      setView("inCall");
+    } catch (error) {
+      handleRefused(error);
+    } finally {
+      isJoining.current = false;
+    }
+  }, [code, handleRefused]);
+
+  const handleAsk = async () => {
+    setView("asking");
+    try {
+      const request = await createJoinRequest(code);
+      if (request.status === "ADMITTED") await handleJoin();
+    } catch (error) {
+      handleRefused(error);
+    }
+  };
+
+  const handleCancelAsk = () => {
+    setView("lobby");
+    cancelJoinRequest(code).catch(() => undefined);
+  };
+
+  // ?instant=1 and ?autojoin=1 skip the lobby, once
+  useEffect(() => {
+    if (view !== "lobby" && view !== "inCall") return;
+
+    const instant = searchParams.has("instant");
+    if (!instant && !searchParams.has("autojoin")) return;
+
+    const rest = new URLSearchParams(searchParams);
+    rest.delete("instant");
+    rest.delete("autojoin");
+    setSearchParams(rest, { replace: true });
+
+    if (view === "lobby" && joinMode === "DIRECT") {
+      setIsInstant(instant);
+      handleJoin();
+    } else {
+      setSkipLobby(false);
+    }
+  }, [view, joinMode, searchParams, setSearchParams, handleJoin]);
+
+  useEffect(() => {
+    if (view !== "lobby") return;
+
+    const interval = window.setInterval(refresh, LOBBY_REFRESH_MS);
+    return () => window.clearInterval(interval);
+  }, [view, refresh]);
+
+  // The events below are faster, but they are lost while the connection is down
+  useEffect(() => {
+    if (view !== "asking") return;
+
+    let ignore = false;
+    const check = async () => {
+      const request = await getMyJoinRequest(code).catch(() => undefined);
+      if (ignore || request === undefined) return;
+
+      if (request?.status === "ADMITTED") {
+        handleJoin();
+      } else if (request && request.status !== "PENDING") {
+        setView("askDenied");
+      } else if (!request) {
+        // Requests belong to one session: this one is over, or was never created
+        const loaded = await refresh();
+        if (!ignore && loaded && !loaded.live) setView("ended");
+      }
+    };
+    const interval = window.setInterval(check, ASKING_REFRESH_MS);
+    return () => {
+      ignore = true;
+      window.clearInterval(interval);
+    };
+  }, [view, code, handleJoin, refresh]);
+
+  // Going to another page gives up the request
+  const latestView = useRef(view);
+  useEffect(() => {
+    latestView.current = view;
+  }, [view]);
+  useEffect(
+    () => () => {
+      if (latestView.current === "asking") {
+        cancelJoinRequest(code).catch(() => undefined);
+      }
+    },
+    [code],
+  );
+
+  useMeetingEvent(
+    [
+      "MEETING_STARTED",
+      "JOIN_REQUEST_APPROVED",
+      "JOIN_REQUEST_DENIED",
+      "MEETING_ENDED",
+    ],
+    (event) => {
+      if (event.meetingCode !== code) return;
+
+      if (event.type === "MEETING_STARTED") {
+        if (view === "lobby") refresh();
+        return;
+      }
+      if (view !== "asking") return;
+
+      if (event.type === "JOIN_REQUEST_APPROVED") handleJoin();
+      if (event.type === "JOIN_REQUEST_DENIED") setView("askDenied");
+      if (event.type === "MEETING_ENDED") setView("ended");
+    },
+  );
+
+  const goHome = () => navigate("/meet");
+
+  if (view === "invalid") return <InvalidMeeting />;
+
+  if (view === "error") {
+    return (
+      <MessageScreen
+        title="Không mở được cuộc họp"
+        description="Hãy kiểm tra kết nối mạng rồi thử lại"
+      >
+        <Button
+          type="primary"
+          size="large"
+          onClick={() => {
+            setView("loading");
+            load();
+          }}
+        >
+          Thử lại
+        </Button>
+        <Button size="large" onClick={goHome}>
+          Quay lại màn hình chính
+        </Button>
+      </MessageScreen>
+    );
+  }
+
+  if (view === "ended") {
+    return (
+      <MessageScreen title="Cuộc họp đã kết thúc">
+        <Button type="primary" size="large" onClick={goHome}>
+          Quay lại màn hình chính
+        </Button>
+      </MessageScreen>
+    );
+  }
+
+  if (view === "askDenied") {
+    return (
+      <MessageScreen title="Ai đó trong cuộc gọi đã từ chối yêu cầu của bạn">
+        <Button size="large" onClick={handleAsk}>
+          Yêu cầu lại
+        </Button>
+        <Button type="primary" size="large" onClick={goHome}>
+          Quay lại màn hình chính
+        </Button>
+      </MessageScreen>
+    );
+  }
+
+  if (view === "left") {
+    return (
+      <MessageScreen title="Bạn đã rời khỏi cuộc họp">
+        <Button size="large" onClick={handleJoin}>
+          Tham gia lại
+        </Button>
+        <Button type="primary" size="large" onClick={goHome}>
+          Quay lại màn hình chính
+        </Button>
+      </MessageScreen>
+    );
+  }
+
+  if (view === "inCall" && meeting && join) {
+    return (
+      <MeetingRoom
+        meeting={meeting}
+        join={join}
+        choices={choices}
+        isInstant={isInstant}
+        onLeft={() => {
+          setIsInstant(false);
+          setSkipLobby(false);
+          setView("left");
+        }}
+      />
+    );
+  }
+
+  if (!meeting || skipLobby) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-white">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  return (
+    <LobbyLayout user={currentUser} choices={choices}>
+      {view === "asking" ? (
+        <AskingScreen onCancel={handleCancelAsk} />
+      ) : (
+        <PreJoinScreen
+          meeting={meeting}
+          joining={view === "joining"}
+          onJoin={handleJoin}
+          onAsk={handleAsk}
+        />
+      )}
+    </LobbyLayout>
   );
 }
 
