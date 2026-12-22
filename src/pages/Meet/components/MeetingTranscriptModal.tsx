@@ -1,0 +1,128 @@
+import { DownloadOutlined } from "@ant-design/icons";
+import { Button, Empty, Modal, Result, Spin } from "antd";
+import dayjs from "dayjs";
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+import { downloadFile } from "@/helpers/file";
+import type { ITranscriptSegment } from "@/interfaces/meeting.interface";
+import { exportTranscript, getTranscript } from "@/services/meetingApi";
+
+import {
+  getMeetingErrorCode,
+  getMeetingErrorMessage,
+} from "../utils/meetingError";
+import SessionPicker from "./SessionPicker";
+
+interface MeetingTranscriptModalProps {
+  /** The modal is open while there is a code. */
+  code: string | null;
+  /** The user chooses one when missing, which only hosts can. */
+  sessionId?: number;
+  onClose: () => void;
+}
+
+function MeetingTranscriptModal({
+  code,
+  sessionId,
+  onClose,
+}: MeetingTranscriptModalProps) {
+  return (
+    <Modal
+      open={Boolean(code)}
+      onCancel={onClose}
+      footer={null}
+      destroyOnHidden
+      width={720}
+      title="Bản chép lời"
+    >
+      {code &&
+        (sessionId ? (
+          <Transcript key={sessionId} code={code} sessionId={sessionId} />
+        ) : (
+          <SessionPicker
+            key={code}
+            code={code}
+            canPick={({ hasTranscript }) => hasTranscript}
+            empty={<NoTranscript />}
+          >
+            {({ id }) => <Transcript key={id} code={code} sessionId={id} />}
+          </SessionPicker>
+        ))}
+    </Modal>
+  );
+}
+
+function NoTranscript() {
+  return (
+    <Empty
+      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      description="Chưa có bản chép lời nào"
+    />
+  );
+}
+
+function Transcript({ code, sessionId }: { code: string; sessionId: number }) {
+  const [segments, setSegments] = useState<ITranscriptSegment[] | null>(null);
+  const [error, setError] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    getTranscript(code, sessionId)
+      .then((loaded) => {
+        if (!ignore) setSegments(loaded);
+      })
+      .catch((reason: unknown) => {
+        if (ignore) return;
+        setError(
+          getMeetingErrorCode(reason) === "ACCESS_DENIED"
+            ? "Chỉ người đã tham dự mới xem được bản chép lời"
+            : getMeetingErrorMessage(reason, "Không tải được bản chép lời"),
+        );
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [code, sessionId]);
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      downloadFile(await exportTranscript(code, sessionId));
+    } catch {
+      toast.error("Không tải xuống được bản chép lời");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  if (error) return <Result status="info" title={error} />;
+  if (!segments) return <Spin className="my-10 w-full" />;
+  if (!segments.length) return <NoTranscript />;
+  return (
+    <div className="flex flex-col gap-3">
+      <Button
+        className="self-end"
+        icon={<DownloadOutlined />}
+        loading={isExporting}
+        onClick={handleExport}
+      >
+        Tải file .txt
+      </Button>
+      <ul className="m-0 flex max-h-[60vh] list-none flex-col gap-3 overflow-y-auto p-0">
+        {segments.map(({ id, fullName, text, spokenAt }) => (
+          <li key={id}>
+            <span className="font-medium">{fullName}</span>
+            <span className="ml-2 text-xs text-[#5f6368]">
+              {dayjs(spokenAt).format("HH:mm:ss")}
+            </span>
+            <p className="m-0 break-words">{text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default MeetingTranscriptModal;

@@ -1,83 +1,80 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Form, Input, Button, Typography, Card } from "antd";
 
 import { MailOutlined, LockOutlined } from "@ant-design/icons";
 
 import "./Login.css";
-import { authLogin } from "../../services/auth";
+import { useAuth } from "../../contexts/AuthContext";
 import { getCookie, setCookie } from "../../helpers/cookies";
+import { getSafeRedirect, saveSession } from "../../helpers/session";
+import { loginUser } from "../../services/authApi";
+import { getErrorMessage } from "../../services/http";
 
 const { Title, Text } = Typography;
+
+// The Java backend has no Google login yet
+const GOOGLE_LOGIN_ENABLED = false;
 
 const Login = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { refreshMe } = useAuth();
+  const redirectTo = getSafeRedirect(searchParams.get("redirect"));
   const backendV1 = import.meta.env.VITE_BACKEND_V1;
 
   useEffect(() => {
     const checkAuth = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const accessToken = params.get("accessToken");
-      const refreshToken = params.get("refreshToken");
-      const userId = params.get("userId");
-      const userSlug = params.get("userSlug");
-      const error = params.get("error");
+      if (GOOGLE_LOGIN_ENABLED) {
+        const params = new URLSearchParams(window.location.search);
+        const accessToken = params.get("accessToken");
+        const refreshToken = params.get("refreshToken");
+        const userId = params.get("userId");
+        const userSlug = params.get("userSlug");
+        const error = params.get("error");
 
-      if (error) {
-        if (error === "account_exists_local") {
-          toast.error("Email already registered. Please login with email.");
-        } else if (error === "inactive_account") {
-          toast.error("Your account is inactive. Please contact support.");
-        } else {
-          toast.error("Google login failed. Please try again.");
+        if (error) {
+          if (error === "account_exists_local") {
+            toast.error("Email already registered. Please login with email.");
+          } else if (error === "inactive_account") {
+            toast.error("Your account is inactive. Please contact support.");
+          } else {
+            toast.error("Google login failed. Please try again.");
+          }
+          window.history.replaceState({}, document.title, "/login");
+          return;
         }
-        window.history.replaceState({}, document.title, "/login");
-        return;
+
+        if (accessToken && refreshToken && userId && userSlug) {
+          setCookie("userId", userId, 3);
+          setCookie("userSlug", userSlug, 3);
+          setCookie("accessToken", accessToken, 3);
+          setCookie("refreshToken", refreshToken, 90);
+          navigate("/");
+          return;
+        }
       }
 
-      if (accessToken && refreshToken && userId && userSlug) {
-        setCookie("userId", userId, 3);
-        setCookie("userSlug", userSlug, 3);
-        setCookie("accessToken", accessToken, 3);
-        setCookie("refreshToken", refreshToken, 90);
-        navigate("/");
-        return;
-      }
-
-      const accessTokenCookie = getCookie("accessToken");
-      const refreshTokenCookie = getCookie("refreshToken");
-
-      if (accessTokenCookie || refreshTokenCookie) {
-        navigate("/");
+      // A refresh token alone cannot be exchanged for a new access token
+      if (getCookie("accessToken")) {
+        navigate(redirectTo, { replace: true });
       }
     };
     checkAuth();
-  }, [navigate]);
+  }, [navigate, redirectTo]);
 
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
 
     try {
-      const {
-        data: { data },
-      } = await authLogin(values);
+      saveSession(await loginUser(values.email, values.password));
+      await refreshMe();
 
-      setCookie("userId", data.userId, 3);
-      setCookie("userSlug", data.userSlug, 3);
-      setCookie("accessToken", data.accessToken, 3);
-      setCookie("refreshToken", data.refreshToken, 90);
-
-      navigate("/");
-    } catch (error: any) {
-      const message: string | undefined = error?.response?.data?.message;
-
-      if (message === "Account is inactive") {
-        toast.error("Your account is inactive. Please contact support.");
-      } else {
-        toast.error("Login failed. Please check your credentials.");
-      }
+      navigate(redirectTo, { replace: true });
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Login failed. Please try again."));
     }
 
     setLoading(false);
@@ -149,15 +146,19 @@ const Login = () => {
             </Form.Item>
           </Form>
 
-          <div className="login-divider">or</div>
+          {GOOGLE_LOGIN_ENABLED && (
+            <>
+              <div className="login-divider">or</div>
 
-          <Button
-            type="default"
-            className="login-btn login-btn-google"
-            onClick={onGoogleLogin}
-          >
-            Continue with Google
-          </Button>
+              <Button
+                type="default"
+                className="login-btn login-btn-google"
+                onClick={onGoogleLogin}
+              >
+                Continue with Google
+              </Button>
+            </>
+          )}
 
           <div className="login-footer">
             <Text>

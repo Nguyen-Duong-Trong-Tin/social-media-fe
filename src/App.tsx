@@ -3,12 +3,17 @@ import { Outlet } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 
 import { socket } from "./services/socket";
+import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
+import { RealtimeProvider } from "./contexts/RealtimeContext";
+import { MeetingEventsProvider } from "./contexts/MeetingEventsProvider";
 
 import "./App.css";
 
 function App() {
   useEffect(() => {
+    if (import.meta.env.VITE_LEGACY_SOCKET !== "true") return;
+
     socket.connect();
     return () => {
       socket.disconnect();
@@ -19,9 +24,15 @@ function App() {
     <>
       <ToastContainer />
 
-      <NotificationProvider>
-        <Outlet />
-      </NotificationProvider>
+      <AuthProvider>
+        <RealtimeProvider>
+          <NotificationProvider>
+            <MeetingEventsProvider>
+              <Outlet />
+            </MeetingEventsProvider>
+          </NotificationProvider>
+        </RealtimeProvider>
+      </AuthProvider>
     </>
   );
 }
