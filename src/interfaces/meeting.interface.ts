@@ -118,6 +118,7 @@ export interface IMeetingSession {
   startedByName: string | null;
   participantCount: number;
   recordingCount: number;
+  pollCount: number;
   hasTranscript: boolean;
   /** Also while they are being made, or when that failed. */
   hasNotes: boolean;
@@ -246,4 +247,45 @@ export interface IMeetingFind extends IPageParams {
   groupId?: number;
   scope?: MeetingListScope;
   keyword?: string;
+}
+
+export interface IMeetingPollCreate {
+  question: string;
+  /** 2 to 10 different ones. */
+  options: string[];
+  showResults: boolean;
+}
+
+export interface IMeetingPoll {
+  id: number;
+  createdById: number;
+  question: string;
+  status: "OPEN" | "CLOSED";
+  /** When false, only hosts see the results while the poll is open. */
+  showResults: boolean;
+  /** The count is null while the results are hidden from me. */
+  options: { id: number; label: string; count: number | null }[];
+  totalVotes: number;
+  /** Always null in what is sent to the whole room. */
+  myOptionId: number | null;
+  createdAt: string;
+  /** The higher one of two states of the same poll is the latest. */
+  version: number;
+}
+
+export interface IMeetingQuestion {
+  id: number;
+  userId: number;
+  fullName: string;
+  avatar: string | null;
+  content: string;
+  answered: boolean;
+  /** Only hosts get hidden questions. */
+  hidden: boolean;
+  upvoteCount: number;
+  /** Null in what is sent to the whole room. */
+  upvotedByMe: boolean | null;
+  createdAt: string;
+  /** The higher one of two states of the same question is the latest. */
+  version: number;
 }

@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   NOT_RECORDING: "Cuộc họp không được ghi hình",
   RECORDING_NOT_READY: "Bản ghi chưa sẵn sàng",
   TRANSCRIPT_NOT_ACTIVE: "Cuộc họp không được chép lời",
+  POLL_CLOSED: "Bình chọn này đã đóng",
   AI_NOT_CONFIGURED: "Hệ thống chưa được cấu hình để dùng Gemini",
   SESSION_NOT_ENDED: "Buổi họp chưa kết thúc",
   TOO_MANY_REQUESTS: "Bạn thao tác quá nhanh, hãy thử lại sau giây lát",

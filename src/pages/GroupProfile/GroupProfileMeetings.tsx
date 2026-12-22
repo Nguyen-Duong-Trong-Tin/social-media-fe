@@ -12,6 +12,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { formatDuration } from "@/helpers/duration";
+import { downloadFile } from "@/helpers/file";
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
 import type {
   IMeeting,
@@ -30,6 +31,7 @@ import { getMeetingErrorMessage } from "@/pages/Meet/utils/meetingError";
 import { getGroupBySlug } from "@/services/groupApi";
 import {
   createMeeting,
+  exportPolls,
   findGroupSessions,
   findMeetings,
 } from "@/services/meetingApi";
@@ -186,6 +188,14 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
     }
   };
 
+  const handleExportPolls = async ({ meetingCode, id }: IMeetingSession) => {
+    try {
+      downloadFile(await exportPolls(meetingCode, id));
+    } catch {
+      toast.error("Không tải được kết quả bình chọn");
+    }
+  };
+
   const columns: TableProps<IMeetingSession>["columns"] = [
     {
       title: "Ngày",
@@ -224,6 +234,11 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
           {(session.hasNotes || (isManager && session.endedAt)) && (
             <Button size="small" onClick={() => setNoted(session)}>
               Ghi chú AI
+            </Button>
+          )}
+          {isManager && session.pollCount > 0 && (
+            <Button size="small" onClick={() => handleExportPolls(session)}>
+              Kết quả bình chọn
             </Button>
           )}
           {isManager && (

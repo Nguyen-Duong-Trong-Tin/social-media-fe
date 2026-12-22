@@ -15,6 +15,7 @@ import type { DeviceChoices } from "../hooks/useDeviceChoices";
 import { getAudioCaptureOptions } from "../utils/audioCapture";
 import { getDeviceErrorMessage } from "../utils/deviceError";
 import { hasHostRights } from "../utils/roomMetadata";
+import { ActivitiesProvider } from "./contexts/ActivitiesContext";
 import { CaptionsProvider } from "./contexts/CaptionsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { EffectsProvider } from "./contexts/EffectsContext";
@@ -141,7 +142,9 @@ function MeetingRoom({
                   <RecordingProvider>
                     <EffectsProvider>
                       <CaptionsProvider>
-                        <RoomStage isInstant={isInstant} />
+                        <ActivitiesProvider>
+                          <RoomStage isInstant={isInstant} />
+                        </ActivitiesProvider>
                       </CaptionsProvider>
                     </EffectsProvider>
                   </RecordingProvider>

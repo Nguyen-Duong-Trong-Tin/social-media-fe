@@ -9,6 +9,9 @@ import type {
   IMeetingJoinRequest,
   IMeetingMessage,
   IMeetingNotes,
+  IMeetingPoll,
+  IMeetingPollCreate,
+  IMeetingQuestion,
   IMeetingRecording,
   IMeetingSession,
   IMeetingUpdate,
@@ -245,3 +248,59 @@ export const generateNotes = (code: string, sessionId: number) =>
   unwrap<IMeetingNotes>(
     http.post(`${BASE}/${code}/sessions/${sessionId}/notes`),
   );
+
+/* Polls and questions */
+
+export const getPolls = (code: string) =>
+  unwrap<IMeetingPoll[]>(http.get(`${BASE}/${code}/polls`));
+
+export const createPoll = (code: string, poll: IMeetingPollCreate) =>
+  unwrap<IMeetingPoll>(http.post(`${BASE}/${code}/polls`, poll));
+
+export const votePoll = (code: string, id: number, optionId: number) =>
+  unwrap<IMeetingPoll>(
+    http.post(`${BASE}/${code}/polls/${id}/vote`, { optionId }),
+  );
+
+export const closePoll = (code: string, id: number) =>
+  unwrap<IMeetingPoll>(http.post(`${BASE}/${code}/polls/${id}/close`));
+
+export const deletePoll = (code: string, id: number) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/polls/${id}`));
+
+export const exportPolls = (code: string, sessionId: number) =>
+  getFile(
+    `${BASE}/${code}/sessions/${sessionId}/polls/export`,
+    `binh-chon-${code}.csv`,
+  );
+
+export const getQuestions = (code: string) =>
+  unwrap<IMeetingQuestion[]>(http.get(`${BASE}/${code}/questions`));
+
+export const askQuestion = (code: string, content: string) =>
+  unwrap<IMeetingQuestion>(
+    http.post(`${BASE}/${code}/questions`, { content }),
+  );
+
+/** Upvotes, or takes the upvote back. */
+export const toggleQuestionUpvote = (code: string, id: number) =>
+  unwrap<IMeetingQuestion>(
+    http.post(`${BASE}/${code}/questions/${id}/upvote`),
+  );
+
+export const setQuestionAnswered = (
+  code: string,
+  id: number,
+  value: boolean,
+) =>
+  unwrap<IMeetingQuestion>(
+    http.post(`${BASE}/${code}/questions/${id}/answered`, { value }),
+  );
+
+export const setQuestionHidden = (code: string, id: number, value: boolean) =>
+  unwrap<IMeetingQuestion>(
+    http.post(`${BASE}/${code}/questions/${id}/hide`, { value }),
+  );
+
+export const deleteQuestion = (code: string, id: number) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/questions/${id}`));

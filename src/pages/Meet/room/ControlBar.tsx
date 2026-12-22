@@ -33,6 +33,7 @@ import {
 } from "../hooks/useCameraEffect";
 import Clock from "./Clock";
 import ControlButton from "./ControlButton";
+import { useActivities } from "./contexts/ActivitiesContext";
 import { useCaptions } from "./contexts/CaptionsContext";
 import { useChat } from "./contexts/ChatContext";
 import { useReactions } from "./contexts/ReactionsContext";
@@ -70,6 +71,7 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const { unread } = useChat();
   const { isBarOpen, toggleBar } = useReactions();
   const { isRecording } = useRecording();
+  const { newPolls, newQuestions } = useActivities();
   const captions = useCaptions();
   const captionsOn = captions.isShown && captions.isActive;
   const captionsLabel = captionsOn ? "Tắt phụ đề" : "Bật phụ đề";
@@ -91,7 +93,12 @@ function ControlBar({ controls }: { controls: MediaControls }) {
       icon: <MessageSquareText />,
       badge: unread,
     },
-    { name: "activities", label: "Hoạt động", icon: <Shapes /> },
+    {
+      name: "activities",
+      label: "Hoạt động",
+      icon: <Shapes />,
+      badge: newPolls + newQuestions,
+    },
   ];
   if (canModerate) {
     panelButtons.push({

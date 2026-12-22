@@ -1,3 +1,4 @@
+import { Badge } from "antd";
 import {
   Captions,
   CircleDot,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useActivities } from "../contexts/ActivitiesContext";
 import { useMyMeetingRole } from "../hooks/useMyMeetingRole";
 import { useMeetingUi } from "../MeetingUiContext";
 import type { PanelName } from "../MeetingUiContext";
@@ -46,11 +48,13 @@ const ACTIVITIES: Activity[] = [
     icon: <ListChecks />,
     title: "Bình chọn",
     description: "Hỏi ý kiến mọi người",
+    panel: "polls",
   },
   {
     icon: <MessageCircleQuestion />,
     title: "Hỏi đáp",
     description: "Thu thập câu hỏi của người tham gia",
+    panel: "questions",
   },
   {
     icon: <Split />,
@@ -62,6 +66,11 @@ const ACTIVITIES: Activity[] = [
 function ActivitiesPanel() {
   const { setPanel } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
+  const { newPolls, newQuestions } = useActivities();
+  const badges: Partial<Record<PanelName, number>> = {
+    polls: newPolls,
+    questions: newQuestions,
+  };
 
   return (
     <ul className="m-0 flex list-none flex-col gap-1 px-3 pb-5">
@@ -83,6 +92,7 @@ function ActivitiesPanel() {
                   {description}
                 </span>
               </span>
+              {panel && <Badge count={badges[panel]} color="#1a73e8" />}
               {!panel && (
                 <span className="shrink-0 rounded-full bg-[#3c4043] px-2 py-0.5 text-[11px]">
                   Sắp ra mắt

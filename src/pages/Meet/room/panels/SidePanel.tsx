@@ -14,6 +14,8 @@ import EffectsPanel from "./EffectsPanel";
 import HostPanel from "./HostPanel";
 import NotesPanel from "./NotesPanel";
 import PeoplePanel from "./PeoplePanel";
+import PollsPanel from "./PollsPanel";
+import QuestionsPanel from "./QuestionsPanel";
 import RecordingPanel from "./RecordingPanel";
 
 const TITLES: Record<PanelName, string> = {
@@ -26,6 +28,8 @@ const TITLES: Record<PanelName, string> = {
   effects: "Hiệu ứng",
   captions: "Phụ đề và bản chép lời",
   notes: "Ghi chú cho tôi",
+  polls: "Bình chọn",
+  questions: "Hỏi đáp",
 };
 
 const CONTENTS: Record<PanelName, ReactNode> = {
@@ -38,6 +42,8 @@ const CONTENTS: Record<PanelName, ReactNode> = {
   effects: <EffectsPanel />,
   captions: <CaptionsPanel />,
   notes: <NotesPanel />,
+  polls: <PollsPanel />,
+  questions: <QuestionsPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */

@@ -19,7 +19,9 @@ export type PanelName =
   | "recording"
   | "effects"
   | "captions"
-  | "notes";
+  | "notes"
+  | "polls"
+  | "questions";
 export type DialogName = "layout" | "settings" | "shortcuts" | "invite";
 
 interface MeetingUiValue {
