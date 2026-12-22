@@ -22,6 +22,7 @@ import type {
 import AttendanceModal from "@/pages/Meet/components/AttendanceModal";
 import MeetingLinkModal from "@/pages/Meet/components/MeetingLinkModal";
 import MeetingList from "@/pages/Meet/components/MeetingList";
+import MeetingRecordingsModal from "@/pages/Meet/components/MeetingRecordingsModal";
 import ScheduleMeetingModal from "@/pages/Meet/components/ScheduleMeetingModal";
 import { getMeetingErrorMessage } from "@/pages/Meet/utils/meetingError";
 import { getGroupBySlug } from "@/services/groupApi";
@@ -108,6 +109,7 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
   const [isScheduling, setIsScheduling] = useState(false);
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [attended, setAttended] = useState<IMeetingSession | null>(null);
+  const [recorded, setRecorded] = useState<IMeetingSession | null>(null);
 
   const loadMeetings = useCallback(async () => {
     try {
@@ -201,17 +203,24 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
     },
     { title: "Số người", dataIndex: "participantCount", align: "right" },
     { title: "Tên cuộc họp", dataIndex: "meetingTitle" },
-  ];
-  if (isManager) {
-    columns.push({
+    {
       key: "actions",
       render: (_, session) => (
-        <Button size="small" onClick={() => setAttended(session)}>
-          Điểm danh
-        </Button>
+        <div className="flex justify-end gap-2">
+          {session.recordingCount > 0 && (
+            <Button size="small" onClick={() => setRecorded(session)}>
+              Bản ghi
+            </Button>
+          )}
+          {isManager && (
+            <Button size="small" onClick={() => setAttended(session)}>
+              Điểm danh
+            </Button>
+          )}
+        </div>
       ),
-    });
-  }
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-8 pb-8">
@@ -308,6 +317,11 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
       />
       <MeetingLinkModal code={linkCode} onClose={() => setLinkCode(null)} />
       <AttendanceModal session={attended} onClose={() => setAttended(null)} />
+      <MeetingRecordingsModal
+        code={recorded?.meetingCode ?? null}
+        sessionId={recorded?.id}
+        onClose={() => setRecorded(null)}
+      />
     </div>
   );
 }

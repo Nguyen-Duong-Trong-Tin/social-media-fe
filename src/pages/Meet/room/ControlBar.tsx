@@ -3,6 +3,7 @@ import { Dropdown } from "antd";
 import type { MenuProps } from "antd";
 import {
   Captions,
+  CircleDot,
   EllipsisVertical,
   Hand,
   Info,
@@ -29,6 +30,7 @@ import Clock from "./Clock";
 import ControlButton from "./ControlButton";
 import { useChat } from "./contexts/ChatContext";
 import { useReactions } from "./contexts/ReactionsContext";
+import { useRecording } from "./contexts/RecordingContext";
 import DeviceMenuButton from "./DeviceMenuButton";
 import { useCanReact } from "./hooks/useCanReact";
 import { useHand } from "./hooks/useHand";
@@ -55,11 +57,13 @@ const getPresentLabel = ({ presentLocked, presenting }: MediaControls) => {
 
 function ControlBar({ controls }: { controls: MediaControls }) {
   const isMobile = useIsMobile();
-  const { code, choices, panel, togglePanel, setDialog } = useMeetingUi();
+  const { code, choices, panel, setPanel, togglePanel, setDialog } =
+    useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const participants = useParticipants();
   const { unread } = useChat();
   const { isBarOpen, toggleBar } = useReactions();
+  const { isRecording } = useRecording();
   const canReact = useCanReact();
   const hand = useHand();
 
@@ -113,6 +117,16 @@ function ControlBar({ controls }: { controls: MediaControls }) {
             onClick: () => togglePanel(name),
           })),
           { type: "divider" as const },
+        ]
+      : []),
+    ...(canModerate
+      ? [
+          {
+            key: "recording",
+            icon: <CircleDot />,
+            label: isRecording ? "Dừng ghi cuộc họp" : "Ghi lại cuộc họp",
+            onClick: () => setPanel("recording"),
+          },
         ]
       : []),
     {

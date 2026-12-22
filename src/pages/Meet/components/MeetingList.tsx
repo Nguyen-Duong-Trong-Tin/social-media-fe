@@ -9,6 +9,7 @@ import { deleteMeeting } from "@/services/meetingApi";
 
 import { getMeetingErrorMessage } from "../utils/meetingError";
 import MeetingListItem from "./MeetingListItem";
+import MeetingRecordingsModal from "./MeetingRecordingsModal";
 import ScheduleMeetingModal from "./ScheduleMeetingModal";
 
 interface MeetingListProps {
@@ -25,6 +26,7 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
   const { currentUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [edited, setEdited] = useState<IMeeting | null>(null);
+  const [recordedCode, setRecordedCode] = useState<string | null>(null);
 
   const handleDelete = async (meeting: IMeeting) => {
     try {
@@ -47,6 +49,7 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
               isHost={meeting.hostId === currentUser?.id}
               canJoin={canJoin?.(meeting) ?? true}
               onJoin={() => navigate(`/meet/${meeting.code}`)}
+              onShowRecordings={() => setRecordedCode(meeting.code)}
               onEdit={() => {
                 setEdited(meeting);
                 setIsEditing(true);
@@ -66,6 +69,10 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
         meeting={edited}
         onClose={() => setIsEditing(false)}
         onSaved={onChanged}
+      />
+      <MeetingRecordingsModal
+        code={recordedCode}
+        onClose={() => setRecordedCode(null)}
       />
     </>
   );

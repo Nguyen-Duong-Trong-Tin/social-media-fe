@@ -17,6 +17,7 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { JoinRequestsProvider } from "./contexts/JoinRequestsContext";
 import { RaisedHandsProvider } from "./contexts/RaisedHandsContext";
 import { ReactionsProvider } from "./contexts/ReactionsContext";
+import { RecordingProvider } from "./contexts/RecordingContext";
 import { getSendResolution } from "./hooks/useVideoQuality";
 import { MeetingUiProvider } from "./MeetingUiContext";
 import RoomStage from "./RoomStage";
@@ -113,7 +114,9 @@ function MeetingRoom({
             <ChatProvider>
               <RaisedHandsProvider>
                 <ReactionsProvider>
-                  <RoomStage isInstant={isInstant} />
+                  <RecordingProvider>
+                    <RoomStage isInstant={isInstant} />
+                  </RecordingProvider>
                 </ReactionsProvider>
               </RaisedHandsProvider>
             </ChatProvider>

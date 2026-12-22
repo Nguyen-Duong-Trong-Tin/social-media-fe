@@ -10,7 +10,13 @@ import type { DeviceChoices } from "../hooks/useDeviceChoices";
 import { useLayoutPrefs } from "./hooks/useLayoutPrefs";
 import type { LayoutPrefs } from "./hooks/useLayoutPrefs";
 
-export type PanelName = "details" | "people" | "chat" | "activities" | "host";
+export type PanelName =
+  | "details"
+  | "people"
+  | "chat"
+  | "activities"
+  | "host"
+  | "recording";
 export type DialogName = "layout" | "settings" | "shortcuts" | "invite";
 
 interface MeetingUiValue {

@@ -15,6 +15,7 @@ import JoinRequestNotice from "./overlays/JoinRequestNotice";
 import LayoutDialog from "./overlays/LayoutDialog";
 import MeetingReadyCard from "./overlays/MeetingReadyCard";
 import { FlyingReactions, ReactionBar } from "./overlays/Reactions";
+import RecordingBadge from "./overlays/RecordingBadge";
 import RoomBanners from "./overlays/RoomBanners";
 import SettingsDialog from "./overlays/SettingsDialog";
 import ShortcutsDialog from "./overlays/ShortcutsDialog";
@@ -41,6 +42,7 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-[#202124] text-[#e8eaed]">
       <div className="flex min-h-0 flex-1 gap-4 px-4 pt-4">
         <main className="relative min-w-0 flex-1">
+          <RecordingBadge />
           <RoomBanners controls={controls} />
           <RoomLayout />
           <FlyingReactions />

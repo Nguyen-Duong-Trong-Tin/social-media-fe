@@ -7,7 +7,7 @@ import {
 import { Button, ConfigProvider, Dropdown, Input, Spin } from "antd";
 import { Keyboard } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
@@ -16,14 +16,17 @@ import { createMeeting, findMeetings } from "@/services/meetingApi";
 
 import MeetingLinkModal from "./components/MeetingLinkModal";
 import MeetingList from "./components/MeetingList";
+import MeetingRecordingsModal from "./components/MeetingRecordingsModal";
 import ScheduleMeetingModal from "./components/ScheduleMeetingModal";
 import { normalizeMeetingCode } from "./utils/meetingCode";
 import { getMeetingErrorMessage } from "./utils/meetingError";
 
 function MeetPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [liveMeetings, setLiveMeetings] = useState<IMeeting[]>([]);
   const [upcomingMeetings, setUpcomingMeetings] = useState<IMeeting[]>([]);
+  const [pastMeetings, setPastMeetings] = useState<IMeeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [codeInput, setCodeInput] = useState("");
@@ -35,12 +38,16 @@ function MeetPage() {
 
   const loadMeetings = useCallback(async () => {
     try {
-      const [live, upcoming] = await Promise.all([
+      const [live, upcoming, past] = await Promise.all([
         findMeetings({ scope: "LIVE" }),
         findMeetings({ scope: "UPCOMING", size: 10 }),
+        findMeetings({ scope: "PAST", size: 5 }),
       ]);
       setLiveMeetings(live.items);
       setUpcomingMeetings(upcoming.items);
+      // A meeting held before can be live again or have a new date
+      const listedIds = [...live.items, ...upcoming.items].map(({ id }) => id);
+      setPastMeetings(past.items.filter(({ id }) => !listedIds.includes(id)));
     } catch {
       toast.error("Không tải được danh sách cuộc họp");
     } finally {
@@ -172,6 +179,7 @@ function MeetPage() {
             <>
               {renderList("Đang diễn ra", liveMeetings)}
               {renderList("Sắp tới", upcomingMeetings)}
+              {pastMeetings.length > 0 && renderList("Đã họp", pastMeetings)}
             </>
           )}
         </div>
@@ -182,6 +190,10 @@ function MeetPage() {
         open={scheduleOpen}
         onClose={() => setScheduleOpen(false)}
         onSaved={loadMeetings}
+      />
+      <MeetingRecordingsModal
+        code={normalizeMeetingCode(searchParams.get("recordings") ?? "")}
+        onClose={() => setSearchParams({}, { replace: true })}
       />
     </ConfigProvider>
   );
