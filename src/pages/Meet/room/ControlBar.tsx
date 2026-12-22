@@ -18,6 +18,7 @@ import {
   Shapes,
   ShieldCheck,
   Smile,
+  Sparkles,
   Users,
   Video,
   VideoOff,
@@ -26,6 +27,10 @@ import type { ReactNode } from "react";
 
 import { useIsMobile } from "@/hooks/useIsMobile";
 
+import {
+  EFFECTS_UNSUPPORTED,
+  useEffectsSupport,
+} from "../hooks/useCameraEffect";
 import Clock from "./Clock";
 import ControlButton from "./ControlButton";
 import { useChat } from "./contexts/ChatContext";
@@ -66,6 +71,7 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const { isRecording } = useRecording();
   const canReact = useCanReact();
   const hand = useHand();
+  const canUseEffects = useEffectsSupport();
 
   const panelButtons: PanelButton[] = [
     { name: "details", label: "Chi tiết cuộc họp", icon: <Info /> },
@@ -134,6 +140,14 @@ function ControlBar({ controls }: { controls: MediaControls }) {
       icon: <LayoutDashboard />,
       label: "Thay đổi bố cục",
       onClick: () => setDialog("layout"),
+    },
+    {
+      key: "effects",
+      icon: <Sparkles />,
+      label: "Áp dụng hiệu ứng hình ảnh",
+      title: canUseEffects === false ? EFFECTS_UNSUPPORTED : "",
+      disabled: !canUseEffects,
+      onClick: () => setPanel("effects"),
     },
     {
       key: "settings",

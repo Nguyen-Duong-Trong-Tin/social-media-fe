@@ -9,6 +9,7 @@ import type { PanelName } from "../MeetingUiContext";
 import ActivitiesPanel from "./ActivitiesPanel";
 import ChatPanel from "./ChatPanel";
 import DetailsPanel from "./DetailsPanel";
+import EffectsPanel from "./EffectsPanel";
 import HostPanel from "./HostPanel";
 import PeoplePanel from "./PeoplePanel";
 import RecordingPanel from "./RecordingPanel";
@@ -20,6 +21,7 @@ const TITLES: Record<PanelName, string> = {
   activities: "Hoạt động",
   host: "Điều khiển của người tổ chức",
   recording: "Ghi lại",
+  effects: "Hiệu ứng",
 };
 
 const CONTENTS: Record<PanelName, ReactNode> = {
@@ -29,6 +31,7 @@ const CONTENTS: Record<PanelName, ReactNode> = {
   activities: <ActivitiesPanel />,
   host: <HostPanel />,
   recording: <RecordingPanel />,
+  effects: <EffectsPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */

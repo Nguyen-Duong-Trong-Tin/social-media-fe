@@ -1,9 +1,10 @@
 import { useMediaDeviceSelect } from "@livekit/components-react";
-import { Modal, Select } from "antd";
+import { Modal, Select, Switch } from "antd";
 import type { ReactNode } from "react";
 import { toast } from "react-toastify";
 
 import { canChooseSpeaker } from "../../hooks/useDeviceChoices";
+import { useAudioProcessing } from "../hooks/useAudioProcessing";
 import { useVideoQuality } from "../hooks/useVideoQuality";
 import type { QualityChoice } from "../hooks/useVideoQuality";
 import { useMeetingUi } from "../MeetingUiContext";
@@ -33,6 +34,12 @@ function SettingsDialog() {
 function SettingsForm() {
   const { choices } = useMeetingUi();
   const quality = useVideoQuality();
+  const { audio, change } = useAudioProcessing();
+
+  const changeAudio = (changes: Parameters<typeof change>[0]) =>
+    change(changes).catch(() =>
+      toast.error("Không đổi được cài đặt micrô"),
+    );
 
   return (
     <div className="flex flex-col gap-4 pt-2">
@@ -40,6 +47,16 @@ function SettingsForm() {
         label="Micrô"
         kind="audioinput"
         onSelected={choices.setMicId}
+      />
+      <SwitchField
+        label="Lọc tiếng ồn"
+        checked={audio.noiseSuppression}
+        onChange={(noiseSuppression) => changeAudio({ noiseSuppression })}
+      />
+      <SwitchField
+        label="Khử tiếng vọng"
+        checked={audio.echoCancellation}
+        onChange={(echoCancellation) => changeAudio({ echoCancellation })}
       />
       {canChooseSpeaker && (
         <DeviceField
@@ -82,6 +99,21 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-sm">{label}</span>
       {children}
+    </div>
+  );
+}
+
+interface SwitchFieldProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function SwitchField({ label, checked, onChange }: SwitchFieldProps) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="text-sm">{label}</span>
+      <Switch aria-label={label} checked={checked} onChange={onChange} />
     </div>
   );
 }

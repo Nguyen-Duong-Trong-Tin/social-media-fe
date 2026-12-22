@@ -1,6 +1,6 @@
 import { useTrackVolume } from "@livekit/components-react";
-import { Alert, Select, Tooltip } from "antd";
-import type { LocalAudioTrack, LocalVideoTrack } from "livekit-client";
+import { Alert, Modal, Select, Tooltip } from "antd";
+import type { LocalAudioTrack } from "livekit-client";
 import {
   Mic,
   MicOff,
@@ -9,9 +9,16 @@ import {
   VideoOff,
   Volume2,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
+import CameraPreview from "../components/CameraPreview";
+import EffectPicker from "../components/EffectPicker";
+import {
+  EFFECTS_UNSUPPORTED,
+  useCameraEffect,
+  useEffectsSupport,
+} from "../hooks/useCameraEffect";
 import { canChooseSpeaker } from "../hooks/useDeviceChoices";
 import type { DeviceChoices } from "../hooks/useDeviceChoices";
 import { useDevices } from "../hooks/useDevices";
@@ -27,6 +34,9 @@ interface PreviewPanelProps {
 function PreviewPanel({ userName, choices }: PreviewPanelProps) {
   const mic = useMicPreview(choices.micEnabled, choices.micId);
   const camera = useCameraPreview(choices.cameraEnabled, choices.cameraId);
+  const isApplying = useCameraEffect(camera.track, choices.effect);
+  const canUseEffects = useEffectsSupport();
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { mics, cameras, speakers } = useDevices(mic.track ?? camera.track);
 
   return (
@@ -65,11 +75,29 @@ function PreviewPanel({ userName, choices }: PreviewPanelProps) {
           </RoundButton>
         </div>
         <div className="absolute right-4 bottom-4">
-          <RoundButton label="Hiệu ứng (sắp có)" disabled>
+          <RoundButton
+            label={canUseEffects === false ? EFFECTS_UNSUPPORTED : "Hiệu ứng"}
+            disabled={!canUseEffects}
+            onClick={() => setIsPickerOpen(true)}
+          >
             <Sparkles />
           </RoundButton>
         </div>
       </div>
+
+      <Modal
+        open={isPickerOpen}
+        onCancel={() => setIsPickerOpen(false)}
+        footer={null}
+        destroyOnHidden
+        title="Hiệu ứng"
+      >
+        <EffectPicker
+          track={camera.track}
+          isApplying={isApplying}
+          choices={choices}
+        />
+      </Modal>
 
       <VolumeMeter track={mic.track} />
 
@@ -114,29 +142,6 @@ function PreviewPanel({ userName, choices }: PreviewPanelProps) {
         />
       </div>
     </div>
-  );
-}
-
-function CameraPreview({ track }: { track: LocalVideoTrack }) {
-  const ref = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    track.attach(element);
-    return () => {
-      track.detach(element);
-    };
-  }, [track]);
-
-  return (
-    <video
-      ref={ref}
-      muted
-      playsInline
-      className="h-full w-full -scale-x-100 object-cover"
-    />
   );
 }
 

@@ -4,6 +4,7 @@ import type { TrackPublication } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
+import { EFFECT_ERROR } from "../../hooks/useCameraEffect";
 import { getDeviceErrorMessage } from "../../utils/deviceError";
 import type { MeetingSettings } from "../../utils/roomMetadata";
 import { useMeetingUi } from "../MeetingUiContext";
@@ -69,7 +70,14 @@ export function useMediaControls() {
         await localParticipant.setCameraEnabled(!cameraOn);
         choices.setCameraEnabled(!cameraOn);
       } catch (error) {
-        toast.error(getDeviceErrorMessage(toError(error), "máy ảnh"));
+        // The browser's own errors are about the camera, the others about the effect
+        const isEffectError =
+          choices.effect.options && !(error instanceof DOMException);
+        toast.error(
+          isEffectError
+            ? `${EFFECT_ERROR}, hãy chọn “Không dùng hiệu ứng” rồi bật lại`
+            : getDeviceErrorMessage(toError(error), "máy ảnh"),
+        );
       }
     });
 

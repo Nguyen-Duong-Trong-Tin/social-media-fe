@@ -1,7 +1,7 @@
 import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
 import { ConfigProvider, theme } from "antd";
 import { ConnectionState, MediaDeviceFailure, Room } from "livekit-client";
-import type { DisconnectReason } from "livekit-client";
+import type { DisconnectReason, VideoCaptureOptions } from "livekit-client";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
@@ -10,10 +10,13 @@ import type {
   IMeetingJoin,
 } from "@/interfaces/meeting.interface";
 
+import { EFFECT_ERROR } from "../hooks/useCameraEffect";
 import type { DeviceChoices } from "../hooks/useDeviceChoices";
+import { getAudioCaptureOptions } from "../utils/audioCapture";
 import { getDeviceErrorMessage } from "../utils/deviceError";
 import { hasHostRights } from "../utils/roomMetadata";
 import { ChatProvider } from "./contexts/ChatContext";
+import { EffectsProvider } from "./contexts/EffectsContext";
 import { JoinRequestsProvider } from "./contexts/JoinRequestsContext";
 import { RaisedHandsProvider } from "./contexts/RaisedHandsContext";
 import { ReactionsProvider } from "./contexts/ReactionsContext";
@@ -37,15 +40,22 @@ const ROOM_THEME = {
   },
 };
 
-const createRoom = (choices: DeviceChoices) =>
+const createRoom = (
+  choices: DeviceChoices,
+  processor: VideoCaptureOptions["processor"],
+) =>
   new Room({
     adaptiveStream: true,
     dynacast: true,
     publishDefaults: { simulcast: true },
-    audioCaptureDefaults: { deviceId: choices.micId },
+    audioCaptureDefaults: {
+      deviceId: choices.micId,
+      ...getAudioCaptureOptions(choices.audio),
+    },
     videoCaptureDefaults: {
       deviceId: choices.cameraId,
       resolution: getSendResolution(),
+      processor,
     },
     audioOutput: { deviceId: choices.speakerId },
   });
@@ -71,6 +81,8 @@ export interface MeetingRoomProps {
   meeting: IMeetingDetail;
   join: IMeetingJoin;
   choices: DeviceChoices;
+  /** Effect of the camera, ready before it starts so nobody sees it without. */
+  effectProcessor: VideoCaptureOptions["processor"];
   /** The user has just created this meeting to start it right away. */
   isInstant: boolean;
   onLeft: (reason?: DisconnectReason) => void;
@@ -80,10 +92,11 @@ function MeetingRoom({
   meeting,
   join,
   choices,
+  effectProcessor,
   isInstant,
   onLeft,
 }: MeetingRoomProps) {
-  const [room] = useState(() => createRoom(choices));
+  const [room] = useState(() => createRoom(choices, effectProcessor));
   // The choices change during the call, but only the ones made in the lobby start the devices
   const [initial] = useState(() => {
     const isHost = hasHostRights(join.role);
@@ -107,7 +120,17 @@ function MeetingRoom({
           // Device errors come here too, but they leave the room connected
           if (room.state === ConnectionState.Disconnected) onLeft();
         }}
-        onMediaDeviceFailure={handleDeviceFailure}
+        onMediaDeviceFailure={(failure, kind) => {
+          if (
+            kind === "videoinput" &&
+            failure === MediaDeviceFailure.Other &&
+            choices.effect.options
+          ) {
+            toast.error(EFFECT_ERROR, { toastId: "camera-effect" });
+          } else {
+            handleDeviceFailure(failure, kind);
+          }
+        }}
       >
         <MeetingUiProvider meeting={meeting} join={join} choices={choices}>
           <JoinRequestsProvider>
@@ -115,7 +138,9 @@ function MeetingRoom({
               <RaisedHandsProvider>
                 <ReactionsProvider>
                   <RecordingProvider>
-                    <RoomStage isInstant={isInstant} />
+                    <EffectsProvider>
+                      <RoomStage isInstant={isInstant} />
+                    </EffectsProvider>
                   </RecordingProvider>
                 </ReactionsProvider>
               </RaisedHandsProvider>

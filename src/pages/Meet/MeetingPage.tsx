@@ -1,6 +1,6 @@
 import { Button, ConfigProvider, Spin } from "antd";
 import axios from "axios";
-import type { DisconnectReason } from "livekit-client";
+import type { DisconnectReason, VideoCaptureOptions } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Navigate,
@@ -28,12 +28,14 @@ import {
 } from "@/services/meetingApi";
 
 import MessageScreen from "./components/MessageScreen";
+import { EFFECT_ERROR } from "./hooks/useCameraEffect";
 import { useDeviceChoices } from "./hooks/useDeviceChoices";
 import PostCallScreen from "./postcall/PostCallScreen";
 import AskingScreen from "./prejoin/AskingScreen";
 import LobbyLayout from "./prejoin/LobbyLayout";
 import PreJoinScreen from "./prejoin/PreJoinScreen";
 import MeetingRoom from "./room/MeetingRoom";
+import { createEffectProcessor } from "./utils/cameraEffects";
 import { normalizeMeetingCode } from "./utils/meetingCode";
 import { getMeetingErrorCode, getMeetingErrorMessage } from "./utils/meetingError";
 
@@ -106,11 +108,13 @@ function Meeting({ code }: { code: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { currentUser } = useAuth();
   const choices = useDeviceChoices();
-  const { setMutedOnEntry } = choices;
+  const { setMutedOnEntry, setCameraEnabled, effect } = choices;
 
   const [view, setView] = useState<View>("loading");
   const [meeting, setMeeting] = useState<IMeetingDetail | null>(null);
   const [join, setJoin] = useState<IMeetingJoin | null>(null);
+  const [effectProcessor, setEffectProcessor] =
+    useState<VideoCaptureOptions["processor"]>();
   const [isInstant, setIsInstant] = useState(false);
   const [skipLobby, setSkipLobby] = useState(
     () => searchParams.has("instant") || searchParams.has("autojoin"),
@@ -184,14 +188,26 @@ function Meeting({ code }: { code: string }) {
     isJoining.current = true;
     setView("joining");
     try {
-      setJoin(await joinMeeting(code));
+      const [newJoin, processor] = await Promise.all([
+        joinMeeting(code),
+        createEffectProcessor(effect).catch(() => {
+          // Entering with the background in plain view is worse than without the camera
+          toast.error(`${EFFECT_ERROR} nên máy ảnh đang tắt`);
+          setCameraEnabled(false);
+          return undefined;
+        }),
+      ]);
+      setJoin(newJoin);
+      setEffectProcessor(processor);
       setView("inCall");
     } catch (error) {
       handleRefused(error);
     } finally {
       isJoining.current = false;
     }
-  }, [code, handleRefused]);
+    // setCameraEnabled only saves the choice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, effect, handleRefused]);
 
   const handleAsk = async () => {
     setView("asking");
@@ -363,6 +379,7 @@ function Meeting({ code }: { code: string }) {
         meeting={meeting}
         join={join}
         choices={choices}
+        effectProcessor={effectProcessor}
         isInstant={isInstant}
         onLeft={(reason) => {
           setLeftReason(reason);
