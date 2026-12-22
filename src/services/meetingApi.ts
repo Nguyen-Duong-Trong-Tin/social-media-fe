@@ -1,5 +1,7 @@
 import type {
   IBreakoutRoom,
+  IGuestAdmission,
+  IGuestRequest,
   IMeeting,
   IMeetingAttendance,
   IMeetingCreate,
@@ -8,6 +10,7 @@ import type {
   IMeetingInvitee,
   IMeetingJoin,
   IMeetingJoinRequest,
+  IMeetingPublicInfo,
   IMeetingMessage,
   IMeetingNotes,
   IMeetingPoll,
@@ -323,3 +326,46 @@ export const closeBreakouts = (code: string) =>
 
 export const askBreakoutHelp = (code: string) =>
   unwrap<null>(http.post(`${BASE}/${code}/breakouts/help`));
+
+/* Guests, who have no account but a secret key */
+
+export const getMeetingPublicInfo = (code: string) =>
+  unwrap<IMeetingPublicInfo>(http.get(`${BASE}/${code}/public-info`));
+
+export const createGuestRequest = (code: string, displayName: string) =>
+  unwrap<IGuestAdmission>(
+    http.post(`${BASE}/${code}/guest-requests`, { displayName }),
+  );
+
+export const getGuestRequest = (code: string, guestKey: string) =>
+  unwrap<IGuestAdmission>(
+    http.get(`${BASE}/${code}/guest-requests/${guestKey}`),
+  );
+
+export const cancelGuestRequest = (code: string, guestKey: string) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/guest-requests/${guestKey}`));
+
+/* The same guests, for the hosts */
+
+export const getGuestRequests = (code: string) =>
+  unwrap<IGuestRequest[]>(http.get(`${BASE}/${code}/guest-requests`));
+
+export const approveGuest = (code: string, id: number) =>
+  unwrap<IGuestRequest>(
+    http.post(`${BASE}/${code}/guest-requests/${id}/approve`),
+  );
+
+export const denyGuest = (code: string, id: number) =>
+  unwrap<IGuestRequest>(http.post(`${BASE}/${code}/guest-requests/${id}/deny`));
+
+export const muteGuest = (
+  code: string,
+  id: number,
+  source: MeetingTrackSource,
+) =>
+  unwrap<null>(
+    http.post(`${BASE}/${code}/guest-requests/${id}/mute`, { source }),
+  );
+
+export const removeGuest = (code: string, id: number) =>
+  unwrap<null>(http.post(`${BASE}/${code}/guest-requests/${id}/remove`));

@@ -78,7 +78,7 @@ export function BreakoutProvider({
   const room = useRoomContext();
   const { currentUser } = useAuth();
   const { connected } = useRealtime();
-  const { code, breakout } = useMeetingUi();
+  const { code, breakout, isGuest } = useMeetingUi();
   const { isOrganizer } = useMyMeetingRole();
   const [notifications, notificationHolder] = notification.useNotification();
   const [rooms, setRooms] = useState<IBreakoutRoom[]>([]);
@@ -109,8 +109,8 @@ export function BreakoutProvider({
 
   // Also after reconnecting, as the events in between are lost
   useEffect(() => {
-    reload();
-  }, [connected, reload]);
+    if (!isGuest) reload();
+  }, [connected, isGuest, reload]);
 
   const enter = useCallback(
     async (target: IBreakoutTarget | null) => {

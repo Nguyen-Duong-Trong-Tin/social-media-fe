@@ -81,7 +81,7 @@ const keepMyUpvote = (question: IMeetingQuestion, mine: IMeetingQuestion) => ({
 export function ActivitiesProvider({ children }: { children: ReactNode }) {
   const room = useRoomContext();
   const { currentUser } = useAuth();
-  const { code, panel, setPanel } = useMeetingUi();
+  const { code, panel, setPanel, isGuest } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const {
     items: polls,
@@ -137,6 +137,8 @@ export function ActivitiesProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (isGuest) return;
+
     let ignore = false;
     const reloadPolls = async () => {
       const added = await loadPolls(() => getPolls(code));
@@ -205,6 +207,7 @@ export function ActivitiesProvider({ children }: { children: ReactNode }) {
   }, [
     room,
     code,
+    isGuest,
     canModerate,
     loadPolls,
     mergePolls,

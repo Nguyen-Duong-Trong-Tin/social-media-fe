@@ -8,6 +8,7 @@ import type {
 } from "@/interfaces/meeting.interface";
 
 import type { DeviceChoices } from "../hooks/useDeviceChoices";
+import { isGuestIdentity } from "../utils/roomMetadata";
 import { useLayoutPrefs } from "./hooks/useLayoutPrefs";
 import type { LayoutPrefs } from "./hooks/useLayoutPrefs";
 
@@ -33,6 +34,8 @@ interface MeetingUiValue {
   join: IMeetingJoin;
   /** The breakout room this is, or null in the main room. */
   breakout: IBreakoutTarget | null;
+  /** I have no account: requests to the backend would fail. */
+  isGuest: boolean;
   choices: DeviceChoices;
   /** Only one panel is open at a time. */
   panel: PanelName | null;
@@ -76,6 +79,7 @@ export function MeetingUiProvider({
       meeting,
       join,
       breakout,
+      isGuest: isGuestIdentity(join.identity),
       choices,
       panel,
       setPanel,

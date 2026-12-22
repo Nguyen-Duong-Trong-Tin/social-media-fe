@@ -79,11 +79,13 @@ const CaptionsContext = createContext<CaptionsValue | undefined>(undefined);
 /** Shows the captions of everyone, and makes those of what I say. */
 export function CaptionsProvider({ children }: { children: ReactNode }) {
   const room = useRoomContext();
-  const { code } = useMeetingUi();
+  const { code, isGuest } = useMeetingUi();
   const {
     captions: { active: isActive },
     transcript: { active: isTranscribing },
   } = useMeetingRoomState();
+  // The transcript belongs to accounts, so what guests say is not in it
+  const isTranscribed = isTranscribing && !isGuest;
   const isMicOn = useIsMicOn(room.localParticipant);
   const [isShown, setIsShown] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -167,7 +169,7 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(interval);
   }, [hasLines]);
 
-  const sendToTranscript = useTranscriptSender(code, isTranscribing);
+  const sendToTranscript = useTranscriptSender(code, isTranscribed);
   const stoppedAt = useRef(0);
   const lastSent = useRef({ id: "", at: 0 });
 
@@ -175,9 +177,10 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
     const { id, text, isFinal, lang } = segment;
     const now = Date.now();
     const isLate =
+      !isGuest &&
       segment.spokenAt <= stoppedAt.current &&
       now - stoppedAt.current < LATE_MS;
-    if (isFinal && (isTranscribing || isLate)) sendToTranscript(segment);
+    if (isFinal && (isTranscribed || isLate)) sendToTranscript(segment);
     if (!isActive) return;
 
     showLine(room.localParticipant, segment);
@@ -206,7 +209,7 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
       .catch(() => undefined);
   };
 
-  const isNeeded = isActive || isTranscribing;
+  const isNeeded = isActive || isTranscribed;
   useSpeechCaptions({
     enabled: isNeeded && isMicOn && !isRefused,
     lang: prefs.lang,
@@ -260,7 +263,14 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
         // Shown but turned off by the host: the user wants them on again
         const mustShow = !(isShown && isActive);
         setIsShown(mustShow);
-        if (mustShow && !isActive) run(() => setCaptions(code, true));
+        if (!mustShow || isActive) return;
+        if (isGuest) {
+          toast.info("Phụ đề sẽ hiện khi có người bật cho cả cuộc họp", {
+            toastId: "guest-captions",
+          });
+        } else {
+          run(() => setCaptions(code, true));
+        }
       },
       setActive: (active: boolean) => run(() => setCaptions(code, active)),
       isTranscribing,
@@ -275,7 +285,17 @@ export function CaptionsProvider({ children }: { children: ReactNode }) {
         setPrefs(newPrefs);
       },
     }),
-    [isActive, isShown, isTranscribing, isBusy, lines, prefs, code, run],
+    [
+      isActive,
+      isShown,
+      isTranscribing,
+      isBusy,
+      lines,
+      prefs,
+      code,
+      isGuest,
+      run,
+    ],
   );
 
   return (

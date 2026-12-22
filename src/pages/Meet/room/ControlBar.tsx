@@ -65,8 +65,16 @@ const getPresentLabel = ({ presentLocked, presenting }: MediaControls) => {
 
 function ControlBar({ controls }: { controls: MediaControls }) {
   const isMobile = useIsMobile();
-  const { code, breakout, choices, panel, setPanel, togglePanel, setDialog } =
-    useMeetingUi();
+  const {
+    code,
+    breakout,
+    isGuest,
+    choices,
+    panel,
+    setPanel,
+    togglePanel,
+    setDialog,
+  } = useMeetingUi();
   const { canModerate, isOrganizer } = useMyMeetingRole();
   const participants = useParticipants();
   const { unread } = useChat();
@@ -80,6 +88,8 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const hand = useHand();
   const canUseEffects = useEffectsSupport();
 
+  const canRaiseHand = !breakout && !isGuest;
+
   const panelButtons: PanelButton[] = [
     { name: "details", label: "Chi tiết cuộc họp", icon: <Info /> },
     {
@@ -89,8 +99,8 @@ function ControlBar({ controls }: { controls: MediaControls }) {
       badge: participants.length,
     },
   ];
-  // Chat, polls and the like belong to the main room
-  if (!breakout) {
+  // Chat, polls and the like belong to the main room and need an account
+  if (!breakout && !isGuest) {
     panelButtons.push(
       {
         name: "chat",
@@ -105,7 +115,7 @@ function ControlBar({ controls }: { controls: MediaControls }) {
         badge: newPolls + newQuestions,
       },
     );
-  } else if (isOrganizer) {
+  } else if (breakout && isOrganizer) {
     panelButtons.push({
       name: "breakouts",
       label: "Phòng nhóm nhỏ",
@@ -123,15 +133,19 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const moreItems: MenuProps["items"] = [
     ...(isMobile
       ? [
-          ...(breakout
-            ? []
-            : [
+          ...(canRaiseHand
+            ? [
                 {
                   key: "hand",
                   icon: <Hand />,
                   label: hand.raised ? "Hạ tay" : "Giơ tay",
                   onClick: hand.toggleHand,
                 },
+              ]
+            : []),
+          ...(breakout
+            ? []
+            : [
                 {
                   key: "captions",
                   icon: <Captions />,
@@ -278,7 +292,7 @@ function ControlBar({ controls }: { controls: MediaControls }) {
                 onClick={controls.togglePresenting}
               />
             )}
-            {!breakout && (
+            {canRaiseHand && (
               <ControlButton
                 label={hand.raised ? "Hạ tay" : "Giơ tay"}
                 icon={<Hand />}

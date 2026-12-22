@@ -33,16 +33,16 @@ import {
   joinMeeting,
 } from "@/services/meetingApi";
 
+import GuestMeeting from "./GuestMeeting";
 import MessageScreen from "./components/MessageScreen";
-import { EFFECT_ERROR } from "./hooks/useCameraEffect";
 import { useDeviceChoices } from "./hooks/useDeviceChoices";
+import { usePrepareEffect } from "./hooks/usePrepareEffect";
 import PostCallScreen from "./postcall/PostCallScreen";
 import AskingScreen from "./prejoin/AskingScreen";
 import LobbyLayout from "./prejoin/LobbyLayout";
 import PreJoinScreen from "./prejoin/PreJoinScreen";
 import type { MediaState, SwitchRoom } from "./room/contexts/BreakoutContext";
 import MeetingRoom from "./room/MeetingRoom";
-import { createEffectProcessor } from "./utils/cameraEffects";
 import { normalizeMeetingCode } from "./utils/meetingCode";
 import {
   getMeetingErrorCode,
@@ -90,10 +90,10 @@ function MeetingPage() {
   const [searchParams] = useSearchParams();
   const code = normalizeMeetingCode(rawCode);
 
-  if (!getCookie("accessToken")) {
-    return <Navigate to={getLoginUrl()} replace />;
-  }
+  const isLoggedIn = Boolean(getCookie("accessToken"));
+
   if (!code) {
+    if (!isLoggedIn) return <Navigate to={getLoginUrl()} replace />;
     return <InvalidMeeting />;
   }
   if (code !== rawCode) {
@@ -102,7 +102,11 @@ function MeetingPage() {
   return (
     <ConfigProvider theme={{ token: { colorPrimary: "#1a73e8" } }}>
       {/* The key starts over when the user goes from one meeting to another */}
-      <Meeting key={code} code={code} />
+      {isLoggedIn ? (
+        <Meeting key={code} code={code} />
+      ) : (
+        <GuestMeeting key={code} code={code} />
+      )}
     </ConfigProvider>
   );
 }
@@ -128,7 +132,7 @@ function Meeting({ code }: { code: string }) {
   const { state: locationState } = useLocation();
   const { currentUser } = useAuth();
   const choices = useDeviceChoices();
-  const { setMutedOnEntry, setCameraEnabled, effect } = choices;
+  const { setMutedOnEntry } = choices;
 
   const [view, setView] = useState<View>("loading");
   const [meeting, setMeeting] = useState<IMeetingDetail | null>(null);
@@ -208,18 +212,7 @@ function Meeting({ code }: { code: string }) {
     setView("lobby");
   }, []);
 
-  const prepareEffect = useCallback(
-    () =>
-      createEffectProcessor(effect).catch(() => {
-        // Entering with the background in plain view is worse than without the camera
-        toast.error(`${EFFECT_ERROR} nên máy ảnh đang tắt`);
-        setCameraEnabled(false);
-        return null;
-      }),
-    // setCameraEnabled only saves the choice
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [effect],
-  );
+  const prepareEffect = usePrepareEffect(choices);
 
   const handleJoin = useCallback(async () => {
     // An approval can arrive from the event and from the polling at the same time

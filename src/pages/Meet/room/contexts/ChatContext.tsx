@@ -44,7 +44,7 @@ const ChatContext = createContext<ChatValue | undefined>(undefined);
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const room = useRoomContext();
-  const { code, panel } = useMeetingUi();
+  const { code, panel, isGuest } = useMeetingUi();
   const [messages, setMessages] = useState<IMeetingMessage[]>([]);
   const [unread, setUnread] = useState(0);
   const [preview, setPreview] = useState<IMeetingMessage | null>(null);
@@ -85,6 +85,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (isGuest) return;
+
     let ignore = false;
     const load = () => {
       getMeetingMessages(code)
@@ -129,7 +131,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       room.off(RoomEvent.Connected, load);
       room.off(RoomEvent.Reconnected, load);
     };
-  }, [room, code, add, drop]);
+  }, [room, code, isGuest, add, drop]);
 
   const send = useCallback(
     async (content: string) => {

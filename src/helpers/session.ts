@@ -43,6 +43,9 @@ export const clearSession = () => {
 export const isPublicPath = (pathname: string) =>
   PUBLIC_PATHS.includes(pathname);
 
+/** Pages that people without an account may be on, with requests failing that need one. */
+export const isGuestPath = (pathname: string) => pathname.startsWith("/meet/");
+
 /** Login URL that brings the user back to the page they are on now. */
 export const getLoginUrl = () => {
   const { pathname, search, hash } = window.location;

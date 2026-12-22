@@ -67,6 +67,8 @@ export interface IMeeting {
   allowReactions: boolean;
   allowMicrophone: boolean;
   allowCamera: boolean;
+  /** People without an account may ask to join, unless the access type is RESTRICTED. */
+  allowGuests: boolean;
   live: boolean;
   activeSessionId: number | null;
   liveStartedAt: string | null;
@@ -135,6 +137,37 @@ export interface IMeetingJoinRequest {
   avatar: string | null;
   status: MeetingAdmissionStatus;
   requestedAt: string;
+}
+
+/** Somebody without an account who asks to join, as the hosts see them. */
+export interface IGuestRequest {
+  id: number;
+  displayName: string;
+  status: MeetingAdmissionStatus;
+  requestedAt: string;
+}
+
+/** What a guest is told about their own request. What is optional comes once they are admitted. */
+export interface IGuestAdmission {
+  /** Secret of the guest. */
+  guestKey: string;
+  status: MeetingAdmissionStatus;
+  serverUrl?: string;
+  token?: string;
+  identity?: string;
+  roomName?: string;
+  sessionId?: number;
+  allowMicrophone?: boolean;
+  allowCamera?: boolean;
+  muteOnEntry?: boolean;
+}
+
+/** What people without an account may know about a meeting. */
+export interface IMeetingPublicInfo {
+  /** Null when guests are not allowed. */
+  title: string | null;
+  allowGuests: boolean;
+  live: boolean;
 }
 
 export interface IMeetingInvitee {
@@ -229,6 +262,7 @@ export interface IMeetingUpdate {
   allowReactions?: boolean;
   allowMicrophone?: boolean;
   allowCamera?: boolean;
+  allowGuests?: boolean;
 }
 
 export interface IPageParams {

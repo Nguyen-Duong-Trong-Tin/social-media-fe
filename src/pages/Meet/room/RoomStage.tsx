@@ -41,7 +41,7 @@ interface RoomStageProps {
 /** Everything on the screen during the call. */
 function RoomStage({ isInstant, callees }: RoomStageProps) {
   const room = useRoomContext();
-  const { code, breakout, dialog, setDialog } = useMeetingUi();
+  const { code, breakout, isGuest, dialog, setDialog } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const { toggleHand } = useHand();
   const controls = useMediaControls();
@@ -53,8 +53,10 @@ function RoomStage({ isInstant, callees }: RoomStageProps) {
   useShortcuts([
     { code: "KeyD", action: controls.toggleMic },
     { code: "KeyE", action: controls.toggleCamera },
-    // Hands are raised in the main room only
-    ...(breakout ? [] : [{ code: "KeyH", alt: true, action: toggleHand }]),
+    // Hands are raised in the main room only, with an account
+    ...(breakout || isGuest
+      ? []
+      : [{ code: "KeyH", alt: true, action: toggleHand }]),
   ]);
 
   const handleCall = async ({ id, fullName }: ICallee) => {

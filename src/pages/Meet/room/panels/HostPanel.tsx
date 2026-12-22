@@ -101,6 +101,12 @@ function HostPanel() {
             </Radio>
           ))}
         </Radio.Group>
+        <SettingSwitch
+          label="Cho phép khách không có tài khoản"
+          disabled={current.accessType === "RESTRICTED"}
+          checked={current.allowGuests && current.accessType !== "RESTRICTED"}
+          onChange={(allowGuests) => change({ allowGuests })}
+        />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -127,14 +133,25 @@ function HostPanel() {
 interface SettingSwitchProps {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
 }
 
-function SettingSwitch({ label, checked, onChange }: SettingSwitchProps) {
+function SettingSwitch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: SettingSwitchProps) {
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       {label}
-      <Switch aria-label={label} checked={checked} onChange={onChange} />
+      <Switch
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+      />
     </div>
   );
 }

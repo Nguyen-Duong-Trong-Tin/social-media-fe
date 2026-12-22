@@ -8,18 +8,22 @@ import { EllipsisVertical, MicOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "react-toastify";
 
+import type { MeetingTrackSource } from "@/interfaces/meeting.interface";
 import {
   addCoHost,
   lowerAllHands,
   lowerHand,
   muteAll,
+  muteGuest,
   muteParticipant,
   removeCoHost,
+  removeGuest,
   removeParticipant,
 } from "@/services/meetingApi";
 
 import UserAvatar from "../../components/UserAvatar";
 import { getMeetingErrorMessage } from "../../utils/meetingError";
+import { getGuestId } from "../../utils/roomMetadata";
 import { useJoinRequests } from "../contexts/JoinRequestsContext";
 import { useRaisedHands } from "../contexts/RaisedHandsContext";
 import { useMyMeetingRole } from "../hooks/useMyMeetingRole";
@@ -29,6 +33,7 @@ import {
   useIsPresenting,
   useIsTalking,
 } from "../hooks/useParticipantState";
+import GuestTag from "../GuestTag";
 import { useMeetingUi } from "../MeetingUiContext";
 import SoundWave from "../SoundWave";
 
@@ -135,7 +140,9 @@ function WaitingList() {
   return (
     <section aria-label="Đang chờ" className="rounded-xl bg-[#3c4043] p-3">
       <div className="flex items-center justify-between">
-        <h3 className="m-0 text-sm font-medium">Đang chờ ({requests.length})</h3>
+        <h3 className="m-0 text-sm font-medium">
+          Đang chờ ({requests.length})
+        </h3>
         {requests.length > 1 && (
           <Button type="link" size="small" onClick={approveAll}>
             Cho phép tất cả
@@ -143,18 +150,35 @@ function WaitingList() {
         )}
       </div>
       <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
-        {requests.map(({ userId, fullName, avatar }) => (
-          <li key={userId} className="flex items-center gap-2">
-            <UserAvatar userId={userId} name={fullName} avatar={avatar} />
-            <span className="min-w-0 flex-1 truncate text-sm">{fullName}</span>
-            <Button size="small" onClick={() => deny(userId)}>
-              Từ chối
-            </Button>
-            <Button size="small" type="primary" onClick={() => approve(userId)}>
-              Cho phép
-            </Button>
-          </li>
-        ))}
+        {requests.map((person) => {
+          const { userId, guestRequestId, fullName, avatar } = person;
+          return (
+            <li
+              key={`${userId}/${guestRequestId}`}
+              className="flex items-center gap-2"
+            >
+              <UserAvatar
+                userId={userId ?? 0}
+                name={fullName}
+                avatar={avatar}
+              />
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
+                <span className="truncate">{fullName}</span>
+                {guestRequestId !== null && <GuestTag />}
+              </span>
+              <Button size="small" onClick={() => deny(person)}>
+                Từ chối
+              </Button>
+              <Button
+                size="small"
+                type="primary"
+                onClick={() => approve(person)}
+              >
+                Cho phép
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -170,7 +194,7 @@ function PersonRow({ participant }: { participant: Participant }) {
   const handRank = useRaisedHands().indexOf(participant.identity) + 1;
   const [modal, modalHolder] = Modal.useModal();
 
-  const { userId, fullName, role } = meta;
+  const { userId, fullName, role, guest } = meta;
   const { isLocal } = participant;
   const tileId = `${participant.identity}:${Track.Source.Camera}`;
   const isPinned = pinnedId === tileId;
@@ -188,8 +212,20 @@ function PersonRow({ participant }: { participant: Participant }) {
       okText: "Xoá",
       okButtonProps: { danger: true },
       cancelText: "Huỷ",
-      onOk: () => runAction(() => removeParticipant(code, userId)),
+      onOk: () =>
+        runAction(() =>
+          guest
+            ? removeGuest(code, getGuestId(participant.identity))
+            : removeParticipant(code, userId),
+        ),
     });
+
+  const mute = (source: MeetingTrackSource) =>
+    runAction(() =>
+      guest
+        ? muteGuest(code, getGuestId(participant.identity), source)
+        : muteParticipant(code, userId, source),
+    );
 
   // Same rules as the backend: co-hosts have no power over the host and each other's place
   const canControl = !isLocal && (isHost || role !== "HOST");
@@ -206,19 +242,17 @@ function PersonRow({ participant }: { participant: Participant }) {
     items.push({
       key: "mute",
       label: "Tắt tiếng",
-      onClick: () =>
-        runAction(() => muteParticipant(code, userId, "MICROPHONE")),
+      onClick: () => mute("MICROPHONE"),
     });
   }
   if (canControl && presenting) {
     items.push({
       key: "stop-presenting",
       label: "Dừng trình bày",
-      onClick: () =>
-        runAction(() => muteParticipant(code, userId, "SCREEN_SHARE")),
+      onClick: () => mute("SCREEN_SHARE"),
     });
   }
-  if (isHost && !isLocal && !meta.guest) {
+  if (isHost && !isLocal && !guest) {
     items.push(
       role === "CO_HOST"
         ? {
@@ -254,13 +288,14 @@ function PersonRow({ participant }: { participant: Participant }) {
       {modalHolder}
       <UserAvatar userId={userId} name={fullName} avatar={meta.avatar} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm">
-          {fullName}
-          {isLocal && " (Bạn)"}
+        <div className="flex items-center gap-1.5 text-sm">
+          <span className="truncate">
+            {fullName}
+            {isLocal && " (Bạn)"}
+          </span>
+          {guest && <GuestTag />}
         </div>
-        {roleLabel && (
-          <div className="text-xs text-[#9aa0a6]">{roleLabel}</div>
-        )}
+        {roleLabel && <div className="text-xs text-[#9aa0a6]">{roleLabel}</div>}
       </div>
       {handRank > 0 && (
         <span

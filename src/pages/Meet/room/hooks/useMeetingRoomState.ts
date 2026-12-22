@@ -24,6 +24,7 @@ export function useMeetingRoomState() {
           allowMicrophone: meeting.allowMicrophone,
           allowCamera: meeting.allowCamera,
           muteOnEntry: meeting.muteOnEntry,
+          allowGuests: meeting.allowGuests,
         },
         recording: {
           active: meeting.recordingActive && !breakout,

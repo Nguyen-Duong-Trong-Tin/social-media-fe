@@ -4,6 +4,7 @@ import { ConnectionQuality } from "livekit-client";
 import { MicOff, Pin, PinOff, ScreenShare, WifiLow } from "lucide-react";
 
 import UserAvatar from "../components/UserAvatar";
+import GuestTag from "./GuestTag";
 import { useRaisedHands } from "./contexts/RaisedHandsContext";
 import { useReactions } from "./contexts/ReactionsContext";
 import { useParticipantMeta } from "./hooks/useParticipantMeta";
@@ -125,6 +126,7 @@ function ParticipantTile({ tile, className = "" }: ParticipantTileProps) {
         {isScreen && <ScreenShare size={16} className="shrink-0" />}
         {isPinned && <Pin size={14} className="shrink-0" />}
         <span className="truncate">{label}</span>
+        {meta.guest && <GuestTag />}
       </div>
 
       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

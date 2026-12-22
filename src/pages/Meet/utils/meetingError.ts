@@ -17,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   POLL_CLOSED: "Bình chọn này đã đóng",
   BREAKOUTS_ALREADY_OPEN: "Các phòng nhóm nhỏ đang mở",
   BREAKOUT_CLOSING: "Phòng nhóm nhỏ đang đóng",
+  GUESTS_NOT_ALLOWED: "Cuộc họp này không nhận khách không có tài khoản",
   NOT_ASSIGNED: "Bạn không thuộc phòng nhóm nhỏ này",
   AI_NOT_CONFIGURED: "Hệ thống chưa được cấu hình để dùng Gemini",
   SESSION_NOT_ENDED: "Buổi họp chưa kết thúc",

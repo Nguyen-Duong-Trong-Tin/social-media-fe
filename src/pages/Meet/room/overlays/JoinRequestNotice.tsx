@@ -25,7 +25,7 @@ function JoinRequestNotice() {
       duration: 0,
       placement: "topRight",
       title: isSingle
-        ? `${first.fullName} muốn tham gia cuộc gọi này`
+        ? `${first.fullName}${first.guestRequestId !== null ? " (Khách)" : ""} muốn tham gia cuộc gọi này`
         : `${requests.length} người muốn tham gia`,
       actions: (
         <div className="flex gap-2">
@@ -33,11 +33,7 @@ function JoinRequestNotice() {
             Xem
           </Button>
           {isSingle && (
-            <Button
-              size="small"
-              type="primary"
-              onClick={() => approve(first.userId)}
-            >
+            <Button size="small" type="primary" onClick={() => approve(first)}>
               Cho phép
             </Button>
           )}

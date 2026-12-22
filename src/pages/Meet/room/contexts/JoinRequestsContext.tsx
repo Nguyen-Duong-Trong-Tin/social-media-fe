@@ -12,11 +12,13 @@ import { toast } from "react-toastify";
 import { useRealtime } from "@/contexts/RealtimeContext";
 import { playChime } from "@/helpers/sound";
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
-import type { IMeetingJoinRequest } from "@/interfaces/meeting.interface";
 import {
   approveAllJoinRequests,
+  approveGuest,
   approveJoinRequest,
+  denyGuest,
   denyJoinRequest,
+  getGuestRequests,
   getJoinRequests,
 } from "@/services/meetingApi";
 
@@ -24,11 +26,22 @@ import { getMeetingErrorMessage } from "../../utils/meetingError";
 import { useMyMeetingRole } from "../hooks/useMyMeetingRole";
 import { useMeetingUi } from "../MeetingUiContext";
 
+/** Either a user or a guest, the id of the other is null. */
+interface PersonIds {
+  userId: number | null;
+  guestRequestId: number | null;
+}
+
+export interface WaitingPerson extends PersonIds {
+  fullName: string;
+  avatar: string | null;
+}
+
 interface JoinRequestsValue {
   /** People waiting to enter. Always empty for those who cannot let them in. */
-  requests: IMeetingJoinRequest[];
-  approve: (userId: number) => Promise<void>;
-  deny: (userId: number) => Promise<void>;
+  requests: WaitingPerson[];
+  approve: (person: WaitingPerson) => Promise<void>;
+  deny: (person: WaitingPerson) => Promise<void>;
   approveAll: () => Promise<void>;
 }
 
@@ -36,15 +49,39 @@ const JoinRequestsContext = createContext<JoinRequestsValue | undefined>(
   undefined,
 );
 
+const isSame = (a: PersonIds, b: PersonIds) =>
+  a.userId === b.userId && a.guestRequestId === b.guestRequestId;
+
+const loadWaiting = async (code: string): Promise<WaitingPerson[]> => {
+  const [users, guests] = await Promise.all([
+    getJoinRequests(code),
+    getGuestRequests(code),
+  ]);
+  return [
+    ...users.map(({ userId, fullName, avatar }) => ({
+      userId,
+      guestRequestId: null,
+      fullName,
+      avatar,
+    })),
+    ...guests.map(({ id, displayName }) => ({
+      userId: null,
+      guestRequestId: id,
+      fullName: displayName,
+      avatar: null,
+    })),
+  ];
+};
+
 export function JoinRequestsProvider({ children }: { children: ReactNode }) {
   const { code } = useMeetingUi();
   const { isOrganizer } = useMyMeetingRole();
   const { connected } = useRealtime();
-  const [requests, setRequests] = useState<IMeetingJoinRequest[]>([]);
+  const [requests, setRequests] = useState<WaitingPerson[]>([]);
 
   const load = useCallback(async () => {
     try {
-      setRequests(await getJoinRequests(code));
+      setRequests(await loadWaiting(code));
     } catch {
       // The next event or reconnection loads them again
     }
@@ -59,8 +96,8 @@ export function JoinRequestsProvider({ children }: { children: ReactNode }) {
     }
   }, [isOrganizer, connected, load]);
 
-  const drop = (userId: number) =>
-    setRequests((old) => old.filter((request) => request.userId !== userId));
+  const drop = (ids: PersonIds) =>
+    setRequests((old) => old.filter((request) => !isSame(request, ids)));
 
   useMeetingEvent(
     ["JOIN_REQUEST_CREATED", "JOIN_REQUEST_CANCELED", "JOIN_REQUEST_RESOLVED"],
@@ -68,15 +105,15 @@ export function JoinRequestsProvider({ children }: { children: ReactNode }) {
       if (event.meetingCode !== code || !isOrganizer) return;
 
       if (event.type !== "JOIN_REQUEST_CREATED") {
-        drop(event.data.userId);
+        drop(event.data);
         return;
       }
 
-      const { userId, fullName, avatar, requestedAt } = event.data;
-      if (userId === null) return;
+      const { userId, guestRequestId, fullName, avatar } = event.data;
+      const person = { userId, guestRequestId, fullName, avatar };
       setRequests((old) => [
-        ...old.filter((request) => request.userId !== userId),
-        { userId, fullName, avatar, requestedAt, status: "PENDING" },
+        ...old.filter((request) => !isSame(request, person)),
+        person,
       ]);
       playChime("knock");
     },
@@ -100,9 +137,29 @@ export function JoinRequestsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       requests,
-      approve: (userId: number) => run(() => approveJoinRequest(code, userId)),
-      deny: (userId: number) => run(() => denyJoinRequest(code, userId)),
-      approveAll: () => run(() => approveAllJoinRequests(code)),
+      approve: ({ userId, guestRequestId }: WaitingPerson) =>
+        run(() =>
+          guestRequestId !== null
+            ? approveGuest(code, guestRequestId)
+            : approveJoinRequest(code, userId ?? 0),
+        ),
+      deny: ({ userId, guestRequestId }: WaitingPerson) =>
+        run(() =>
+          guestRequestId !== null
+            ? denyGuest(code, guestRequestId)
+            : denyJoinRequest(code, userId ?? 0),
+        ),
+      approveAll: () =>
+        run(() =>
+          Promise.all([
+            approveAllJoinRequests(code),
+            ...requests.flatMap(({ guestRequestId }) =>
+              guestRequestId !== null
+                ? [approveGuest(code, guestRequestId)]
+                : [],
+            ),
+          ]),
+        ),
     }),
     [requests, run, code],
   );

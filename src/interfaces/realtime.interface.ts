@@ -21,9 +21,14 @@ export interface IMeetingEventData {
     guest: boolean;
     guestRequestId: number | null;
   };
-  JOIN_REQUEST_CANCELED: { userId: number };
+  /** Either the user or the guest request is null, also below. */
+  JOIN_REQUEST_CANCELED: {
+    userId: number | null;
+    guestRequestId: number | null;
+  };
   JOIN_REQUEST_RESOLVED: {
-    userId: number;
+    userId: number | null;
+    guestRequestId: number | null;
     status: MeetingAdmissionStatus;
     resolvedByName: string;
   };
@@ -50,7 +55,11 @@ export interface IMeetingEventData {
     durationSeconds: number;
   };
   NOTES_READY: { sessionId: number; title: string };
-  BREAKOUT_ASSIGNED: { breakoutId: number; name: string; endsAt: string | null };
+  BREAKOUT_ASSIGNED: {
+    breakoutId: number;
+    name: string;
+    endsAt: string | null;
+  };
   BREAKOUT_CLOSED: { returnInSeconds: number };
   BREAKOUT_HELP_REQUESTED: {
     breakoutId: number;

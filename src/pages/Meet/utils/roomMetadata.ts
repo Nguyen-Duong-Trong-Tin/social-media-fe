@@ -11,6 +11,7 @@ export interface MeetingSettings {
   allowMicrophone: boolean;
   allowCamera: boolean;
   muteOnEntry: boolean;
+  allowGuests: boolean;
 }
 
 /** Metadata of the LiveKit room, written by the backend only. */
@@ -32,6 +33,7 @@ export interface RoomMetadata {
 
 /** Metadata of a LiveKit participant, written by the backend only. */
 export interface ParticipantMeta {
+  /** 0 for a guest. */
   userId: number;
   fullName: string;
   avatar: string | null;
@@ -66,14 +68,26 @@ export const parseRoomMetadata = (
 export const parseParticipantMeta = (
   text: string | undefined,
   name = "",
-): ParticipantMeta => ({
-  userId: 0,
-  fullName: name,
-  avatar: null,
-  role: "PARTICIPANT",
-  handRaisedAt: null,
-  guest: false,
-  ...parseJson<ParticipantMeta>(text),
-});
+): ParticipantMeta => {
+  const parsed = parseJson<ParticipantMeta>(text);
+  return {
+    fullName: name,
+    avatar: null,
+    role: "PARTICIPANT",
+    handRaisedAt: null,
+    guest: false,
+    ...parsed,
+    userId: parsed.userId ?? 0,
+  };
+};
+
+const GUEST_PREFIX = "guest-";
+
+export const isGuestIdentity = (identity: string) =>
+  identity.startsWith(GUEST_PREFIX);
+
+/** Id of the guest request behind an identity. */
+export const getGuestId = (identity: string) =>
+  Number(identity.slice(GUEST_PREFIX.length));
 
 export const hasHostRights = (role: MeetingRole) => role !== "PARTICIPANT";

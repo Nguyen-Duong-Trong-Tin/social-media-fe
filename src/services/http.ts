@@ -5,6 +5,7 @@ import { getCookie } from "@/helpers/cookies";
 import {
   clearSession,
   getLoginUrl,
+  isGuestPath,
   isPublicPath,
   saveAccessToken,
 } from "@/helpers/session";
@@ -79,6 +80,15 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
 
   const config = error.config as RequestConfig | undefined;
   if (!config || config.isRetry || config.url === LOGIN_API) {
+    throw error;
+  }
+
+  // Never logged in, so there is no session to renew or to lose
+  if (
+    !config.headers.Authorization &&
+    !getBearer() &&
+    isGuestPath(window.location.pathname)
+  ) {
     throw error;
   }
 
