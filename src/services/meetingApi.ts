@@ -62,13 +62,21 @@ export const getAttendance = (code: string, sessionId: number) =>
     http.get(`${BASE}/${code}/sessions/${sessionId}/attendance`),
   );
 
-const getFile = async (url: string) => {
+/** The name comes from the Content-Disposition header. */
+const getFile = async (url: string, fallbackName: string) => {
   const response = await http.get<Blob>(url, { responseType: "blob" });
-  return response.data;
+  const disposition = String(response.headers["content-disposition"] ?? "");
+  const name = /filename="?([^";]+)"?/.exec(disposition)?.[1];
+  return new File([response.data], name ?? fallbackName, {
+    type: response.data.type,
+  });
 };
 
 export const exportAttendance = (code: string, sessionId: number) =>
-  getFile(`${BASE}/${code}/sessions/${sessionId}/attendance/export`);
+  getFile(
+    `${BASE}/${code}/sessions/${sessionId}/attendance/export`,
+    `diem-danh-${code}.csv`,
+  );
 
 /* Waiting room */
 
@@ -219,7 +227,10 @@ export const getTranscript = (code: string, sessionId: number) =>
   );
 
 export const exportTranscript = (code: string, sessionId: number) =>
-  getFile(`${BASE}/${code}/sessions/${sessionId}/transcript/export`);
+  getFile(
+    `${BASE}/${code}/sessions/${sessionId}/transcript/export`,
+    `ban-chep-loi-${code}.txt`,
+  );
 
 export const enableNotes = (code: string) =>
   unwrap<null>(http.post(`${BASE}/${code}/notes/enable`));

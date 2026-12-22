@@ -9,6 +9,7 @@ import { copyJoinUrl } from "../utils/copyJoinUrl";
 interface MeetingListItemProps {
   meeting: IMeeting;
   isHost: boolean;
+  canJoin: boolean;
   onJoin: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
@@ -17,6 +18,7 @@ interface MeetingListItemProps {
 function MeetingListItem({
   meeting,
   isHost,
+  canJoin,
   onJoin,
   onEdit,
   onDelete,
@@ -88,7 +90,11 @@ function MeetingListItem({
             onClick={() => copyJoinUrl(meeting.code)}
           />
         </Tooltip>
-        <Button type={meeting.live ? "primary" : "default"} onClick={onJoin}>
+        <Button
+          type={meeting.live ? "primary" : "default"}
+          disabled={!canJoin}
+          onClick={onJoin}
+        >
           Tham gia
         </Button>
       </div>

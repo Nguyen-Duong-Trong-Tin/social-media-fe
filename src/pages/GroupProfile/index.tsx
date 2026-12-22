@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { getCookie } from "@/helpers/cookies";
 import { findBySlugGroup, requestJoinGroup } from "@/services/group";
 import { findArticleGroups } from "@/services/articleGroup";
+import { getGroupBySlug } from "@/services/groupApi";
 import ButtonGoBack from "@/components/ButtonGoBack";
 import type { IGroup } from "@/interfaces/group.interface";
 import type { IArticleGroup } from "@/interfaces/articleGroup.interface";
@@ -16,10 +17,13 @@ import GroupProfileSettings from "./GroupProfileSettings";
 import GroupProfileDescription from "./GroupProfileDescription";
 import GroupProfileArticles from "./GroupProfileArticles";
 import GroupProfileChat from "./GroupProfileChat";
+import GroupProfileMeetings from "./GroupProfileMeetings";
 
 import "./GroupProfile.css";
 import GroupProfileTasks from "./GroupProfileTasks";
 import GroupProfileAIAssistant from "./GroupProfileAIAssistant";
+
+const MEETINGS_TAB = "7";
 
 function GroupProfilePage() {
   const { slug } = useParams() as { slug: string };
@@ -27,6 +31,7 @@ function GroupProfilePage() {
   const accessToken = getCookie("accessToken");
 
   const [group, setGroup] = useState<IGroup>();
+  const [isJavaMember, setIsJavaMember] = useState(false);
   const [articleGroups, setArticleGroups] = useState<IArticleGroup[]>([]);
   const [articleGroupsLoading, setArticleGroupsLoading] = useState(false);
 
@@ -41,6 +46,20 @@ function GroupProfilePage() {
   useEffect(() => {
     fetchGroup();
   }, [fetchGroup]);
+
+  // Accounts of the Java backend have other ids, so the old one does not know them as members
+  useEffect(() => {
+    let ignore = false;
+    setIsJavaMember(false);
+    getGroupBySlug(slug)
+      .then(({ myStatus }) => {
+        if (!ignore) setIsJavaMember(myStatus === "APPROVED");
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, [slug]);
 
   const onChange = (key: string) => {
     console.log(key);
@@ -118,6 +137,11 @@ function GroupProfilePage() {
       children: <>{group && <GroupProfileChat group={group} />}</>,
     },
     {
+      key: MEETINGS_TAB,
+      label: "Họp",
+      children: <GroupProfileMeetings />,
+    },
+    {
       key: "5",
       label: "AI Assistant",
       children: (
@@ -168,6 +192,11 @@ function GroupProfilePage() {
                 />
               </Col>
             </Row>
+          ) : isJavaMember ? (
+            <Tabs
+              size="large"
+              items={tabItems.filter(({ key }) => key === MEETINGS_TAB)}
+            />
           ) : (
             <div className="flex justify-center mt-20">
               {group && userId && accessToken && (

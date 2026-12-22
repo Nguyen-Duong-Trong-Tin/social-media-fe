@@ -4,30 +4,24 @@ import {
   PlusOutlined,
   VideoCameraOutlined,
 } from "@ant-design/icons";
-import { Button, ConfigProvider, Dropdown, Empty, Input, Spin } from "antd";
+import { Button, ConfigProvider, Dropdown, Input, Spin } from "antd";
 import { Keyboard } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
-import { useAuth } from "@/contexts/AuthContext";
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
 import type { IMeeting } from "@/interfaces/meeting.interface";
-import {
-  createMeeting,
-  deleteMeeting,
-  findMeetings,
-} from "@/services/meetingApi";
+import { createMeeting, findMeetings } from "@/services/meetingApi";
 
 import MeetingLinkModal from "./components/MeetingLinkModal";
-import MeetingListItem from "./components/MeetingListItem";
+import MeetingList from "./components/MeetingList";
 import ScheduleMeetingModal from "./components/ScheduleMeetingModal";
 import { normalizeMeetingCode } from "./utils/meetingCode";
 import { getMeetingErrorMessage } from "./utils/meetingError";
 
 function MeetPage() {
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
   const [liveMeetings, setLiveMeetings] = useState<IMeeting[]>([]);
   const [upcomingMeetings, setUpcomingMeetings] = useState<IMeeting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +30,6 @@ function MeetPage() {
   const [codeError, setCodeError] = useState("");
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [editing, setEditing] = useState<IMeeting | null>(null);
 
   const joinCode = normalizeMeetingCode(codeInput);
 
@@ -72,11 +65,6 @@ function MeetPage() {
     }
   };
 
-  const openSchedule = (meeting: IMeeting | null) => {
-    setEditing(meeting);
-    setScheduleOpen(true);
-  };
-
   const handleJoin = () => {
     if (joinCode) {
       navigate(`/meet/${joinCode}`);
@@ -87,38 +75,10 @@ function MeetPage() {
     }
   };
 
-  const handleDelete = async (meeting: IMeeting) => {
-    try {
-      await deleteMeeting(meeting.code);
-      toast.success("Đã xoá cuộc họp");
-    } catch (error) {
-      toast.error(getMeetingErrorMessage(error, "Không xoá được cuộc họp"));
-    }
-    await loadMeetings();
-  };
-
   const renderList = (title: string, meetings: IMeeting[]) => (
     <section>
       <h2 className="mb-3 text-base font-medium text-[#202124]">{title}</h2>
-      {meetings.length ? (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {meetings.map((meeting) => (
-            <MeetingListItem
-              key={meeting.id}
-              meeting={meeting}
-              isHost={meeting.hostId === currentUser?.id}
-              onJoin={() => navigate(`/meet/${meeting.code}`)}
-              onEdit={() => openSchedule(meeting)}
-              onDelete={() => handleDelete(meeting)}
-            />
-          ))}
-        </ul>
-      ) : (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Chưa có cuộc họp nào"
-        />
-      )}
+      <MeetingList meetings={meetings} onChanged={loadMeetings} />
     </section>
   );
 
@@ -157,7 +117,7 @@ function MeetPage() {
                     key: "schedule",
                     icon: <CalendarOutlined />,
                     label: "Lên lịch cuộc họp",
-                    onClick: () => openSchedule(null),
+                    onClick: () => setScheduleOpen(true),
                   },
                 ],
               }}
@@ -220,7 +180,6 @@ function MeetPage() {
       <MeetingLinkModal code={linkCode} onClose={() => setLinkCode(null)} />
       <ScheduleMeetingModal
         open={scheduleOpen}
-        meeting={editing}
         onClose={() => setScheduleOpen(false)}
         onSaved={loadMeetings}
       />
