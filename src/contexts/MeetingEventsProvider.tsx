@@ -165,6 +165,7 @@ export function MeetingEventsProvider({ children }: { children: ReactNode }) {
         {ring && (
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <UserAvatar
+              userId={ring.data.callerId}
               name={ring.data.callerName}
               avatar={ring.data.callerAvatar}
               size={88}

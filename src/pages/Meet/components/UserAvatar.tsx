@@ -11,26 +11,24 @@ const COLORS = [
   "#5f6368",
 ];
 
-const colorOf = (name: string) => {
-  let hash = 0;
-  for (const char of name) {
-    hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-  }
-  return COLORS[hash % COLORS.length];
-};
+/** A person keeps the same color everywhere. */
+const colorOf = (userId: number) => COLORS[Math.abs(userId) % COLORS.length];
 
 /** Vietnamese names end with the given name, so its initial is the useful one. */
 const initialOf = (name: string) =>
   (name.trim().split(/\s+/).pop()?.charAt(0) || "?").toUpperCase();
 
 interface UserAvatarProps {
+  userId: number;
   name: string;
   avatar?: string | null;
-  size?: number;
+  /** Pixels, or "100%" to fill the parent. */
+  size?: number | "100%";
   className?: string;
 }
 
 function UserAvatar({
+  userId,
   name,
   avatar,
   size = 32,
@@ -58,7 +56,11 @@ function UserAvatar({
       role="img"
       aria-label={name}
       title={name}
-      style={{ ...style, backgroundColor: colorOf(name), fontSize: size * 0.45 }}
+      style={{
+        ...style,
+        backgroundColor: colorOf(userId),
+        fontSize: size === "100%" ? "2rem" : size * 0.45,
+      }}
       className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-medium leading-none text-white ${className}`}
     >
       {initialOf(name)}

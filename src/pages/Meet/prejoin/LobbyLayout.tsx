@@ -23,15 +23,20 @@ function LobbyLayout({ user, choices, children }: LobbyLayoutProps) {
       <header className="flex items-center justify-between gap-4 px-5 py-4">
         <Link
           to="/meet"
-          className="flex items-center gap-2 text-xl text-[#5f6368]"
+          className="flex items-center gap-2 text-xl text-[#5f6368]!"
         >
-          <VideoCameraFilled className="text-2xl text-[#1a73e8]" />
+          <VideoCameraFilled className="text-2xl text-[#1a73e8]!" />
           EduMeet
         </Link>
         {user && (
           <div className="flex min-w-0 items-center gap-3 text-sm">
             <span className="hidden truncate sm:block">{user.email}</span>
-            <UserAvatar name={user.fullName} avatar={user.avatar} size={36} />
+            <UserAvatar
+              userId={user.id}
+              name={user.fullName}
+              avatar={user.avatar}
+              size={36}
+            />
           </div>
         )}
       </header>

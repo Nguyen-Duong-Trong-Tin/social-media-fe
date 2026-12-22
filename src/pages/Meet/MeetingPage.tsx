@@ -1,5 +1,6 @@
 import { Button, ConfigProvider, Spin } from "antd";
 import axios from "axios";
+import type { DisconnectReason } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Navigate,
@@ -28,6 +29,7 @@ import {
 
 import MessageScreen from "./components/MessageScreen";
 import { useDeviceChoices } from "./hooks/useDeviceChoices";
+import PostCallScreen from "./postcall/PostCallScreen";
 import AskingScreen from "./prejoin/AskingScreen";
 import LobbyLayout from "./prejoin/LobbyLayout";
 import PreJoinScreen from "./prejoin/PreJoinScreen";
@@ -113,6 +115,7 @@ function Meeting({ code }: { code: string }) {
   const [skipLobby, setSkipLobby] = useState(
     () => searchParams.has("instant") || searchParams.has("autojoin"),
   );
+  const [leftReason, setLeftReason] = useState<DisconnectReason>();
   const isJoining = useRef(false);
 
   const joinMode = meeting?.joinMode;
@@ -346,14 +349,11 @@ function Meeting({ code }: { code: string }) {
 
   if (view === "left") {
     return (
-      <MessageScreen title="Bạn đã rời khỏi cuộc họp">
-        <Button size="large" onClick={handleJoin}>
-          Tham gia lại
-        </Button>
-        <Button type="primary" size="large" onClick={goHome}>
-          Quay lại màn hình chính
-        </Button>
-      </MessageScreen>
+      <PostCallScreen
+        reason={leftReason}
+        onRejoin={handleJoin}
+        onAsk={handleAsk}
+      />
     );
   }
 
@@ -364,7 +364,8 @@ function Meeting({ code }: { code: string }) {
         join={join}
         choices={choices}
         isInstant={isInstant}
-        onLeft={() => {
+        onLeft={(reason) => {
+          setLeftReason(reason);
           setIsInstant(false);
           setSkipLobby(false);
           setView("left");

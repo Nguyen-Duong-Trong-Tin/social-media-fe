@@ -93,6 +93,7 @@ function UserSelect({
       optionRender={({ data }) => (
         <span className="flex items-center gap-2">
           <UserAvatar
+            userId={data.user.id}
             name={data.user.fullName}
             avatar={data.user.avatar}
             size={24}

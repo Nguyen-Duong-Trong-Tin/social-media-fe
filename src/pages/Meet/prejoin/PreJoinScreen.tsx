@@ -64,6 +64,7 @@ function PreJoinScreen({
           <div className="flex -space-x-2">
             {meeting.liveParticipants.map(({ userId, fullName, avatar }) => (
               <UserAvatar
+                userId={userId}
                 key={userId}
                 name={fullName}
                 avatar={avatar}

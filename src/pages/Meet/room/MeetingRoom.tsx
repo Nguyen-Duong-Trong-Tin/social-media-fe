@@ -1,14 +1,63 @@
-import "@livekit/components-styles";
-
-import { LiveKitRoom, VideoConference } from "@livekit/components-react";
+import { LiveKitRoom, RoomAudioRenderer } from "@livekit/components-react";
+import { ConfigProvider, theme } from "antd";
+import { ConnectionState, MediaDeviceFailure, Room } from "livekit-client";
 import type { DisconnectReason } from "livekit-client";
 import { useState } from "react";
+import { toast } from "react-toastify";
 
-import type { IMeetingDetail, IMeetingJoin } from "@/interfaces/meeting.interface";
+import type {
+  IMeetingDetail,
+  IMeetingJoin,
+} from "@/interfaces/meeting.interface";
 
 import type { DeviceChoices } from "../hooks/useDeviceChoices";
-import { copyJoinUrl } from "../utils/copyJoinUrl";
-import MeetingReadyCard from "./overlays/MeetingReadyCard";
+import { getDeviceErrorMessage } from "../utils/deviceError";
+import { hasHostRights } from "../utils/roomMetadata";
+import { getSendResolution } from "./hooks/useVideoQuality";
+import { MeetingUiProvider } from "./MeetingUiContext";
+import RoomStage from "./RoomStage";
+
+const ROOM_THEME = {
+  algorithm: theme.darkAlgorithm,
+  token: {
+    colorPrimary: "#8ab4f8",
+    colorLink: "#8ab4f8",
+    colorText: "#e8eaed",
+    colorBgElevated: "#2d2e30",
+    colorBgContainer: "#202124",
+  },
+  components: { Button: { primaryColor: "#202124" } },
+};
+
+const createRoom = (choices: DeviceChoices) =>
+  new Room({
+    adaptiveStream: true,
+    dynacast: true,
+    publishDefaults: { simulcast: true },
+    audioCaptureDefaults: { deviceId: choices.micId },
+    videoCaptureDefaults: {
+      deviceId: choices.cameraId,
+      resolution: getSendResolution(),
+    },
+    audioOutput: { deviceId: choices.speakerId },
+  });
+
+const ERROR_NAMES: Record<MediaDeviceFailure, string> = {
+  [MediaDeviceFailure.PermissionDenied]: "NotAllowedError",
+  [MediaDeviceFailure.NotFound]: "NotFoundError",
+  [MediaDeviceFailure.DeviceInUse]: "NotReadableError",
+  [MediaDeviceFailure.Other]: "",
+};
+
+const handleDeviceFailure = (
+  failure = MediaDeviceFailure.Other,
+  kind?: MediaDeviceKind,
+) => {
+  const error = new Error();
+  error.name = ERROR_NAMES[failure];
+  const device = kind === "videoinput" ? "máy ảnh" : "micrô";
+  toast.error(getDeviceErrorMessage(error, device), { toastId: kind });
+};
 
 export interface MeetingRoomProps {
   meeting: IMeetingDetail;
@@ -19,7 +68,6 @@ export interface MeetingRoomProps {
   onLeft: (reason?: DisconnectReason) => void;
 }
 
-// Temporary room, replaced in T23
 function MeetingRoom({
   meeting,
   join,
@@ -27,42 +75,38 @@ function MeetingRoom({
   isInstant,
   onLeft,
 }: MeetingRoomProps) {
-  const [showReady, setShowReady] = useState(isInstant);
-  // The choices change while the user is in the room, but only the first ones matter here
+  const [room] = useState(() => createRoom(choices));
+  // The choices change during the call, but only the ones made in the lobby start the devices
   const [initial] = useState(() => {
-    const isHost = join.role !== "PARTICIPANT";
+    const isHost = hasHostRights(join.role);
     return {
-      audio:
-        choices.micEnabled && (meeting.allowMicrophone || isHost)
-          ? { deviceId: choices.micId }
-          : false,
-      video:
-        choices.cameraEnabled && (meeting.allowCamera || isHost)
-          ? { deviceId: choices.cameraId }
-          : false,
+      audio: choices.micEnabled && (meeting.allowMicrophone || isHost),
+      video: choices.cameraEnabled && (meeting.allowCamera || isHost),
     };
   });
 
   return (
-    <LiveKitRoom
-      serverUrl={join.serverUrl}
-      token={join.token}
-      connect
-      audio={initial.audio}
-      video={initial.video}
-      onDisconnected={onLeft}
-      data-lk-theme="default"
-      style={{ height: "100dvh" }}
-    >
-      <VideoConference />
-      {showReady && (
-        <MeetingReadyCard
-          code={meeting.code}
-          onAddPeople={() => copyJoinUrl(meeting.code)}
-          onClose={() => setShowReady(false)}
-        />
-      )}
-    </LiveKitRoom>
+    <ConfigProvider theme={ROOM_THEME}>
+      <LiveKitRoom
+        room={room}
+        serverUrl={join.serverUrl}
+        token={join.token}
+        connect
+        audio={initial.audio}
+        video={initial.video}
+        onDisconnected={onLeft}
+        onError={() => {
+          // Device errors come here too, but they leave the room connected
+          if (room.state === ConnectionState.Disconnected) onLeft();
+        }}
+        onMediaDeviceFailure={handleDeviceFailure}
+      >
+        <MeetingUiProvider meeting={meeting} join={join} choices={choices}>
+          <RoomStage isInstant={isInstant} />
+        </MeetingUiProvider>
+        <RoomAudioRenderer />
+      </LiveKitRoom>
+    </ConfigProvider>
   );
 }
 
