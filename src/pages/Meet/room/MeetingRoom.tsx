@@ -13,6 +13,10 @@ import type {
 import type { DeviceChoices } from "../hooks/useDeviceChoices";
 import { getDeviceErrorMessage } from "../utils/deviceError";
 import { hasHostRights } from "../utils/roomMetadata";
+import { ChatProvider } from "./contexts/ChatContext";
+import { JoinRequestsProvider } from "./contexts/JoinRequestsContext";
+import { RaisedHandsProvider } from "./contexts/RaisedHandsContext";
+import { ReactionsProvider } from "./contexts/ReactionsContext";
 import { getSendResolution } from "./hooks/useVideoQuality";
 import { MeetingUiProvider } from "./MeetingUiContext";
 import RoomStage from "./RoomStage";
@@ -26,7 +30,10 @@ const ROOM_THEME = {
     colorBgElevated: "#2d2e30",
     colorBgContainer: "#202124",
   },
-  components: { Button: { primaryColor: "#202124" } },
+  // Dark text on the light blue
+  components: {
+    Button: { primaryColor: "#202124", solidTextColor: "#202124" },
+  },
 };
 
 const createRoom = (choices: DeviceChoices) =>
@@ -102,7 +109,15 @@ function MeetingRoom({
         onMediaDeviceFailure={handleDeviceFailure}
       >
         <MeetingUiProvider meeting={meeting} join={join} choices={choices}>
-          <RoomStage isInstant={isInstant} />
+          <JoinRequestsProvider>
+            <ChatProvider>
+              <RaisedHandsProvider>
+                <ReactionsProvider>
+                  <RoomStage isInstant={isInstant} />
+                </ReactionsProvider>
+              </RaisedHandsProvider>
+            </ChatProvider>
+          </JoinRequestsProvider>
         </MeetingUiProvider>
         <RoomAudioRenderer />
       </LiveKitRoom>

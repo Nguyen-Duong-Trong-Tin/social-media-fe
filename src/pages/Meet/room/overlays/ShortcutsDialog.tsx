@@ -6,6 +6,7 @@ import { useMeetingUi } from "../MeetingUiContext";
 const SHORTCUTS = [
   { keys: `${MOD_KEY} + D`, description: "Bật hoặc tắt micrô" },
   { keys: `${MOD_KEY} + E`, description: "Bật hoặc tắt máy ảnh" },
+  { keys: `${MOD_KEY} + Alt + H`, description: "Giơ tay hoặc hạ tay" },
 ];
 
 function ShortcutsDialog() {

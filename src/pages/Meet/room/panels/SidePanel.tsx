@@ -6,7 +6,11 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 
 import { useMeetingUi } from "../MeetingUiContext";
 import type { PanelName } from "../MeetingUiContext";
+import ActivitiesPanel from "./ActivitiesPanel";
+import ChatPanel from "./ChatPanel";
 import DetailsPanel from "./DetailsPanel";
+import HostPanel from "./HostPanel";
+import PeoplePanel from "./PeoplePanel";
 
 const TITLES: Record<PanelName, string> = {
   details: "Chi tiết cuộc họp",
@@ -16,16 +20,12 @@ const TITLES: Record<PanelName, string> = {
   host: "Điều khiển của người tổ chức",
 };
 
-const ComingSoon = () => (
-  <p className="p-4 text-center text-[#9aa0a6]">Sắp ra mắt</p>
-);
-
 const CONTENTS: Record<PanelName, ReactNode> = {
   details: <DetailsPanel />,
-  people: <ComingSoon />,
-  chat: <ComingSoon />,
-  activities: <ComingSoon />,
-  host: <ComingSoon />,
+  people: <PeoplePanel />,
+  chat: <ChatPanel />,
+  activities: <ActivitiesPanel />,
+  host: <HostPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */
@@ -40,7 +40,7 @@ function SidePanel() {
         open={Boolean(panel)}
         onClose={close}
         placement="bottom"
-        height="80%"
+        size={Math.round(window.innerHeight * 0.8)}
         title={panel && TITLES[panel]}
         styles={{ body: { padding: 0 } }}
       >

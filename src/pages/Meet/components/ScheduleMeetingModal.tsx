@@ -30,6 +30,7 @@ import {
   updateMeeting,
 } from "@/services/meetingApi";
 
+import { ACCESS_TYPES } from "../utils/accessTypes";
 import { getMeetingErrorMessage } from "../utils/meetingError";
 import MeetingLinkModal from "./MeetingLinkModal";
 import UserSelect, { type SelectedUser } from "./UserSelect";
@@ -38,29 +39,6 @@ const API_DATE_FORMAT = "YYYY-MM-DDTHH:mm:ss";
 const DEFAULT_MINUTES = 60;
 /** Value of the group field for a personal meeting. */
 const NO_GROUP = 0;
-
-const ACCESS_TYPES: {
-  value: MeetingAccessType;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "OPEN",
-    label: "Mở",
-    description: "Ai đã đăng nhập và có đường liên kết đều vào thẳng",
-  },
-  {
-    value: "TRUSTED",
-    label: "Tin cậy",
-    description:
-      "Thành viên nhóm và người được mời vào thẳng, người khác phải xin tham gia",
-  },
-  {
-    value: "RESTRICTED",
-    label: "Hạn chế",
-    description: "Chỉ thành viên nhóm và người được mời mới vào được",
-  },
-];
 
 interface FormValues {
   title?: string;

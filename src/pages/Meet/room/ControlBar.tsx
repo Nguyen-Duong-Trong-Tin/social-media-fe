@@ -27,7 +27,11 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 
 import Clock from "./Clock";
 import ControlButton from "./ControlButton";
+import { useChat } from "./contexts/ChatContext";
+import { useReactions } from "./contexts/ReactionsContext";
 import DeviceMenuButton from "./DeviceMenuButton";
+import { useCanReact } from "./hooks/useCanReact";
+import { useHand } from "./hooks/useHand";
 import { canPresent } from "./hooks/useMediaControls";
 import type { MediaControls } from "./hooks/useMediaControls";
 import { useMyMeetingRole } from "./hooks/useMyMeetingRole";
@@ -54,6 +58,10 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const { code, choices, panel, togglePanel, setDialog } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const participants = useParticipants();
+  const { unread } = useChat();
+  const { isBarOpen, toggleBar } = useReactions();
+  const canReact = useCanReact();
+  const hand = useHand();
 
   const panelButtons: PanelButton[] = [
     { name: "details", label: "Chi tiết cuộc họp", icon: <Info /> },
@@ -67,6 +75,7 @@ function ControlBar({ controls }: { controls: MediaControls }) {
       name: "chat",
       label: "Trò chuyện với mọi người",
       icon: <MessageSquareText />,
+      badge: unread,
     },
     { name: "activities", label: "Hoạt động", icon: <Shapes /> },
   ];
@@ -81,6 +90,22 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const moreItems: MenuProps["items"] = [
     ...(isMobile
       ? [
+          {
+            key: "hand",
+            icon: <Hand />,
+            label: hand.raised ? "Hạ tay" : "Giơ tay",
+            onClick: hand.toggleHand,
+          },
+          ...(canReact
+            ? [
+                {
+                  key: "reactions",
+                  icon: <Smile />,
+                  label: "Biểu tượng cảm xúc",
+                  onClick: toggleBar,
+                },
+              ]
+            : []),
           ...panelButtons.map(({ name, label, icon, badge }) => ({
             key: name,
             icon,
@@ -170,11 +195,14 @@ function ControlBar({ controls }: { controls: MediaControls }) {
               icon={<Captions />}
               disabled
             />
-            <ControlButton
-              label="Biểu tượng cảm xúc (sắp ra mắt)"
-              icon={<Smile />}
-              disabled
-            />
+            {canReact && (
+              <ControlButton
+                label="Gửi biểu tượng cảm xúc"
+                icon={<Smile />}
+                active={isBarOpen}
+                onClick={toggleBar}
+              />
+            )}
             {canPresent && (
               <ControlButton
                 label={getPresentLabel(controls)}
@@ -187,9 +215,10 @@ function ControlBar({ controls }: { controls: MediaControls }) {
               />
             )}
             <ControlButton
-              label="Giơ tay (sắp ra mắt)"
+              label={hand.raised ? "Hạ tay" : "Giơ tay"}
               icon={<Hand />}
-              disabled
+              active={hand.raised}
+              onClick={hand.toggleHand}
             />
           </>
         )}

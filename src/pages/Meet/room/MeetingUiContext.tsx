@@ -11,7 +11,7 @@ import { useLayoutPrefs } from "./hooks/useLayoutPrefs";
 import type { LayoutPrefs } from "./hooks/useLayoutPrefs";
 
 export type PanelName = "details" | "people" | "chat" | "activities" | "host";
-export type DialogName = "layout" | "settings" | "shortcuts";
+export type DialogName = "layout" | "settings" | "shortcuts" | "invite";
 
 interface MeetingUiValue {
   code: string;

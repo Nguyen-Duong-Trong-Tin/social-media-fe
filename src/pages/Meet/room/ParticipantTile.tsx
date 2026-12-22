@@ -4,6 +4,8 @@ import { ConnectionQuality } from "livekit-client";
 import { MicOff, Pin, PinOff, ScreenShare, WifiLow } from "lucide-react";
 
 import UserAvatar from "../components/UserAvatar";
+import { useRaisedHands } from "./contexts/RaisedHandsContext";
+import { useReactions } from "./contexts/ReactionsContext";
 import { useParticipantMeta } from "./hooks/useParticipantMeta";
 import {
   useIsCameraOn,
@@ -29,6 +31,11 @@ function ParticipantTile({ tile, className = "" }: ParticipantTileProps) {
   const cameraOn = useIsCameraOn(participant);
   const talking = useIsTalking(participant) && micOn;
   const quality = useQuality(participant);
+
+  const handRank = useRaisedHands().indexOf(participant.identity) + 1;
+  const reaction = useReactions()
+    .reactions.filter(({ identity }) => identity === participant.identity)
+    .at(-1);
 
   const isScreen = isScreenShare(tile);
   const showVideo = isTrackReference(tile) && (isScreen || cameraOn);
@@ -87,13 +94,13 @@ function ParticipantTile({ tile, className = "" }: ParticipantTileProps) {
       )}
 
       <div className="absolute top-2 left-2 flex gap-1.5">
-        {meta.handRaisedAt && !isScreen && (
+        {handRank > 0 && !isScreen && (
           <span
             role="img"
-            aria-label="Đang giơ tay"
-            className="flex h-7 items-center rounded-full bg-[#e8eaed] px-2 text-base"
+            aria-label={`Giơ tay thứ ${handRank}`}
+            className="flex h-7 items-center gap-1 rounded-full bg-[#e8eaed] px-2 text-sm font-medium text-[#202124]"
           >
-            ✋
+            ✋ {handRank}
           </span>
         )}
         {isWeak && !isScreen && (
@@ -104,6 +111,15 @@ function ParticipantTile({ tile, className = "" }: ParticipantTileProps) {
           </Tooltip>
         )}
       </div>
+
+      {reaction && !isScreen && (
+        <span
+          key={reaction.id}
+          className="absolute right-3 bottom-2 animate-bounce text-3xl"
+        >
+          {reaction.emoji}
+        </span>
+      )}
 
       <div className="absolute bottom-2 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 text-sm font-medium [text-shadow:0_1px_2px_rgba(0,0,0,.7)]">
         {isScreen && <ScreenShare size={16} className="shrink-0" />}

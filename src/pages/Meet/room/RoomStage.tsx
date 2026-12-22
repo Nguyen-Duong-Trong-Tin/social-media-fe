@@ -1,14 +1,20 @@
 import { useState } from "react";
 
-import { copyJoinUrl } from "../utils/copyJoinUrl";
+import InviteModal from "../components/InviteModal";
 import ControlBar from "./ControlBar";
+import { useHand } from "./hooks/useHand";
 import { useHostActionToasts, useMediaControls } from "./hooks/useMediaControls";
+import { useMyMeetingRole } from "./hooks/useMyMeetingRole";
+import { useRoomSounds } from "./hooks/useRoomSounds";
 import { useShortcuts } from "./hooks/useShortcuts";
 import { useReceiveQualityLimit } from "./hooks/useVideoQuality";
 import RoomLayout from "./layouts/RoomLayout";
 import { useMeetingUi } from "./MeetingUiContext";
+import ChatPreview from "./overlays/ChatPreview";
+import JoinRequestNotice from "./overlays/JoinRequestNotice";
 import LayoutDialog from "./overlays/LayoutDialog";
 import MeetingReadyCard from "./overlays/MeetingReadyCard";
+import { FlyingReactions, ReactionBar } from "./overlays/Reactions";
 import RoomBanners from "./overlays/RoomBanners";
 import SettingsDialog from "./overlays/SettingsDialog";
 import ShortcutsDialog from "./overlays/ShortcutsDialog";
@@ -16,15 +22,19 @@ import SidePanel from "./panels/SidePanel";
 
 /** Everything on the screen during the call. */
 function RoomStage({ isInstant }: { isInstant: boolean }) {
-  const { code } = useMeetingUi();
+  const { code, dialog, setDialog } = useMeetingUi();
+  const { canModerate } = useMyMeetingRole();
+  const { toggleHand } = useHand();
   const controls = useMediaControls();
   const [showReady, setShowReady] = useState(isInstant);
 
   useHostActionToasts(controls);
   useReceiveQualityLimit();
+  useRoomSounds();
   useShortcuts([
     { code: "KeyD", action: controls.toggleMic },
     { code: "KeyE", action: controls.toggleCamera },
+    { code: "KeyH", alt: true, action: toggleHand },
   ]);
 
   return (
@@ -33,18 +43,28 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
         <main className="relative min-w-0 flex-1">
           <RoomBanners controls={controls} />
           <RoomLayout />
+          <FlyingReactions />
         </main>
         <SidePanel />
       </div>
+      <ReactionBar />
       <ControlBar controls={controls} />
 
       {showReady && (
         <MeetingReadyCard
           code={code}
-          onAddPeople={() => copyJoinUrl(code)}
+          onAddPeople={() => setDialog("invite")}
           onClose={() => setShowReady(false)}
         />
       )}
+      <JoinRequestNotice />
+      <ChatPreview />
+      <InviteModal
+        open={dialog === "invite"}
+        code={code}
+        canInvite={canModerate}
+        onClose={() => setDialog(null)}
+      />
       <LayoutDialog />
       <SettingsDialog />
       <ShortcutsDialog />
