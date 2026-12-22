@@ -1,0 +1,235 @@
+import type {
+  IMeeting,
+  IMeetingAttendance,
+  IMeetingCreate,
+  IMeetingDetail,
+  IMeetingFind,
+  IMeetingInvitee,
+  IMeetingJoin,
+  IMeetingJoinRequest,
+  IMeetingMessage,
+  IMeetingNotes,
+  IMeetingRecording,
+  IMeetingSession,
+  IMeetingUpdate,
+  IPage,
+  IPageParams,
+  IPlaybackUrl,
+  ITranscriptSegment,
+  ITranscriptSegmentCreate,
+  MeetingTrackSource,
+} from "@/interfaces/meeting.interface";
+
+import { http, unwrap } from "./http";
+
+const BASE = "/v1/meetings";
+
+/* Meeting */
+
+export const createMeeting = (dto: IMeetingCreate) =>
+  unwrap<IMeeting>(http.post(BASE, dto));
+
+export const findMeetings = (params: IMeetingFind) =>
+  unwrap<IPage<IMeeting>>(http.get(BASE, { params }));
+
+export const getMeeting = (code: string) =>
+  unwrap<IMeetingDetail>(http.get(`${BASE}/${code}`));
+
+export const updateMeeting = (code: string, dto: IMeetingUpdate) =>
+  unwrap<IMeeting>(http.patch(`${BASE}/${code}`, dto));
+
+export const deleteMeeting = (code: string) =>
+  unwrap<null>(http.delete(`${BASE}/${code}`));
+
+export const joinMeeting = (code: string) =>
+  unwrap<IMeetingJoin>(http.post(`${BASE}/${code}/join`));
+
+export const endMeeting = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/end`));
+
+/* Sessions and attendance */
+
+export const getMeetingSessions = (code: string) =>
+  unwrap<IMeetingSession[]>(http.get(`${BASE}/${code}/sessions`));
+
+export const findGroupSessions = (groupId: number, params?: IPageParams) =>
+  unwrap<IPage<IMeetingSession>>(
+    http.get("/v1/meeting-sessions", { params: { groupId, ...params } }),
+  );
+
+export const getAttendance = (code: string, sessionId: number) =>
+  unwrap<IMeetingAttendance[]>(
+    http.get(`${BASE}/${code}/sessions/${sessionId}/attendance`),
+  );
+
+const getFile = async (url: string) => {
+  const response = await http.get<Blob>(url, { responseType: "blob" });
+  return response.data;
+};
+
+export const exportAttendance = (code: string, sessionId: number) =>
+  getFile(`${BASE}/${code}/sessions/${sessionId}/attendance/export`);
+
+/* Waiting room */
+
+export const createJoinRequest = (code: string) =>
+  unwrap<IMeetingJoinRequest>(http.post(`${BASE}/${code}/join-requests`));
+
+export const getMyJoinRequest = (code: string) =>
+  unwrap<IMeetingJoinRequest | null>(
+    http.get(`${BASE}/${code}/join-requests/me`),
+  );
+
+export const cancelJoinRequest = (code: string) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/join-requests/me`));
+
+export const getJoinRequests = (code: string) =>
+  unwrap<IMeetingJoinRequest[]>(http.get(`${BASE}/${code}/join-requests`));
+
+export const approveJoinRequest = (code: string, userId: number) =>
+  unwrap<IMeetingJoinRequest>(
+    http.post(`${BASE}/${code}/join-requests/${userId}/approve`),
+  );
+
+export const denyJoinRequest = (code: string, userId: number) =>
+  unwrap<IMeetingJoinRequest>(
+    http.post(`${BASE}/${code}/join-requests/${userId}/deny`),
+  );
+
+export const approveAllJoinRequests = (code: string) =>
+  unwrap<IMeetingJoinRequest[]>(
+    http.post(`${BASE}/${code}/join-requests/approve-all`),
+  );
+
+/* Host controls */
+
+export const muteParticipant = (
+  code: string,
+  userId: number,
+  source: MeetingTrackSource = "MICROPHONE",
+) =>
+  unwrap<null>(
+    http.post(`${BASE}/${code}/participants/${userId}/mute`, { source }),
+  );
+
+export const muteAll = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/mute-all`));
+
+export const removeParticipant = (code: string, userId: number) =>
+  unwrap<null>(http.post(`${BASE}/${code}/participants/${userId}/remove`));
+
+export const addCoHost = (code: string, userId: number) =>
+  unwrap<null>(http.put(`${BASE}/${code}/co-hosts/${userId}`));
+
+export const removeCoHost = (code: string, userId: number) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/co-hosts/${userId}`));
+
+export const setHand = (code: string, raised: boolean) =>
+  unwrap<null>(http.post(`${BASE}/${code}/hand`, { raised }));
+
+export const lowerHand = (code: string, userId: number) =>
+  unwrap<null>(http.post(`${BASE}/${code}/participants/${userId}/lower-hand`));
+
+export const lowerAllHands = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/lower-all-hands`));
+
+/* Invitations and calls */
+
+export const inviteToMeeting = (
+  code: string,
+  dto: { userIds?: number[]; emails?: string[] },
+) =>
+  unwrap<IMeetingInvitee[]>(http.post(`${BASE}/${code}/invitations`, dto));
+
+export const getInvitees = (code: string) =>
+  unwrap<IMeetingInvitee[]>(http.get(`${BASE}/${code}/invitees`));
+
+export const removeInvitee = (code: string, userId: number) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/invitees/${userId}`));
+
+export const createInstantCall = (dto: { userIds: number[]; title?: string }) =>
+  unwrap<IMeeting>(http.post(`${BASE}/instant-call`, dto));
+
+export const ringUsers = (code: string, userIds: number[]) =>
+  unwrap<null>(http.post(`${BASE}/${code}/ring`, { userIds }));
+
+/** Without userIds, stops calling everyone the caller is calling. */
+export const cancelRing = (code: string, userIds?: number[]) =>
+  unwrap<null>(http.post(`${BASE}/${code}/ring/cancel`, { userIds }));
+
+export const declineRing = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/ring/decline`));
+
+/* Chat */
+
+export const getMeetingMessages = (code: string) =>
+  unwrap<IMeetingMessage[]>(
+    http.get(`${BASE}/${code}/messages`, { params: { limit: 200 } }),
+  );
+
+export const sendMeetingMessage = (code: string, content: string) =>
+  unwrap<IMeetingMessage>(http.post(`${BASE}/${code}/messages`, { content }));
+
+export const deleteMeetingMessage = (code: string, id: number) =>
+  unwrap<null>(http.delete(`${BASE}/${code}/messages/${id}`));
+
+/* Recordings */
+
+export const startRecording = (code: string) =>
+  unwrap<IMeetingRecording>(http.post(`${BASE}/${code}/recordings`));
+
+export const stopRecording = (code: string) =>
+  unwrap<IMeetingRecording>(http.post(`${BASE}/${code}/recordings/stop`));
+
+export const getMeetingRecordings = (code: string, sessionId?: number) =>
+  unwrap<IMeetingRecording[]>(
+    http.get(`${BASE}/${code}/recordings`, { params: { sessionId } }),
+  );
+
+export const getRecordingPlaybackUrl = (id: number, download = false) =>
+  unwrap<IPlaybackUrl>(
+    http.get(`/v1/meeting-recordings/${id}/playback-url`, {
+      params: { download },
+    }),
+  );
+
+export const deleteRecording = (id: number) =>
+  unwrap<null>(http.delete(`/v1/meeting-recordings/${id}`));
+
+/* Captions, transcript and notes */
+
+export const setCaptions = (code: string, enabled: boolean) =>
+  unwrap<null>(http.post(`${BASE}/${code}/captions`, { enabled }));
+
+export const startTranscript = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/transcript/start`));
+
+export const stopTranscript = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/transcript/stop`));
+
+export const sendTranscriptSegments = (
+  code: string,
+  segments: ITranscriptSegmentCreate[],
+) =>
+  unwrap<null>(http.post(`${BASE}/${code}/transcript-segments`, { segments }));
+
+export const getTranscript = (code: string, sessionId: number) =>
+  unwrap<ITranscriptSegment[]>(
+    http.get(`${BASE}/${code}/sessions/${sessionId}/transcript`),
+  );
+
+export const exportTranscript = (code: string, sessionId: number) =>
+  getFile(`${BASE}/${code}/sessions/${sessionId}/transcript/export`);
+
+export const enableNotes = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/notes/enable`));
+
+export const getNotes = (code: string, sessionId: number) =>
+  unwrap<IMeetingNotes>(
+    http.get(`${BASE}/${code}/sessions/${sessionId}/notes`),
+  );
+
+export const generateNotes = (code: string, sessionId: number) =>
+  unwrap<IMeetingNotes>(
+    http.post(`${BASE}/${code}/sessions/${sessionId}/notes`),
+  );

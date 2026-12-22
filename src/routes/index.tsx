@@ -18,6 +18,8 @@ import RoomChat from "@/pages/RoomChat";
 import MessagesPage from "@/pages/Messages";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
+import MeetPage from "@/pages/Meet";
+import MeetingPage from "@/pages/Meet/MeetingPage";
 
 const router = createBrowserRouter([
   {
@@ -71,7 +73,16 @@ const router = createBrowserRouter([
             path: "search",
             element: <SearchPage />,
           },
+          {
+            path: "meet",
+            element: <MeetPage />,
+          },
         ],
+      },
+      {
+        // Full screen, so it is outside LayoutDefault
+        path: "meet/:code",
+        element: <MeetingPage />,
       },
       {
         path: "login",

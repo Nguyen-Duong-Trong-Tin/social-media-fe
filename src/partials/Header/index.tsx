@@ -2,7 +2,11 @@ import { Badge, Button, Input } from "antd";
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { BellOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+  BellOutlined,
+  SearchOutlined,
+  VideoCameraOutlined,
+} from "@ant-design/icons";
 import { toast } from "react-toastify";
 import { getCookie } from "@/helpers/cookies";
 import { useAuth } from "@/contexts/AuthContext";
@@ -65,6 +69,10 @@ function Header() {
 
   const navigateToFriends = () => {
     navigate(`/friends`);
+  };
+
+  const navigateToMeet = () => {
+    navigate(`/meet`);
   };
 
   const handleLogout = async () => {
@@ -312,6 +320,9 @@ function Header() {
         </a>
         <a className="header-nav-link" onClick={navigateToFriends}>
           Friends
+        </a>
+        <a className="header-nav-link" onClick={navigateToMeet}>
+          <VideoCameraOutlined /> Họp
         </a>
       </nav>
 
