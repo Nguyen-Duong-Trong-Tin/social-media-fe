@@ -5,6 +5,8 @@ import { ToastContainer } from "react-toastify";
 import { socket } from "./services/socket";
 import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
+import { RealtimeProvider } from "./contexts/RealtimeContext";
+import { MeetingEventsProvider } from "./contexts/MeetingEventsProvider";
 
 import "./App.css";
 
@@ -23,9 +25,13 @@ function App() {
       <ToastContainer />
 
       <AuthProvider>
-        <NotificationProvider>
-          <Outlet />
-        </NotificationProvider>
+        <RealtimeProvider>
+          <NotificationProvider>
+            <MeetingEventsProvider>
+              <Outlet />
+            </MeetingEventsProvider>
+          </NotificationProvider>
+        </RealtimeProvider>
       </AuthProvider>
     </>
   );

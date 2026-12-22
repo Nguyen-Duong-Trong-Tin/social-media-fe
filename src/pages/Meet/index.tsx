@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { useMeetingEvent } from "@/hooks/useMeetingEvent";
 import type { IMeeting } from "@/interfaces/meeting.interface";
 import {
   createMeeting,
@@ -57,6 +58,8 @@ function MeetPage() {
   useEffect(() => {
     loadMeetings();
   }, [loadMeetings]);
+
+  useMeetingEvent(["MEETING_STARTED", "MEETING_INVITED"], loadMeetings);
 
   const createNow = async (onCreated: (meeting: IMeeting) => void) => {
     setCreating(true);

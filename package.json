@@ -17,6 +17,7 @@
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-separator": "^1.1.8",
     "@radix-ui/react-slot": "^1.2.3",
+    "@stomp/stompjs": "^7.5.0",
     "@tailwindcss/vite": "^4.1.15",
     "@tinymce/tinymce-react": "^6.3.0",
     "antd": "^6.0.0",

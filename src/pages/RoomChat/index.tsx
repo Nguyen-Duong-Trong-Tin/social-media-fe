@@ -20,6 +20,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { socket } from "@/services/socket";
 import { getCookie } from "@/helpers/cookies";
+import { startRingtone as playRingtone } from "@/helpers/sound";
 import { useNotifications } from "@/contexts/NotificationContext";
 import {
   findMessages,
@@ -122,8 +123,7 @@ function RoomChat() {
   const remoteStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-  const ringtoneIntervalRef = useRef<number | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const stopRingtoneRef = useRef<(() => void) | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const screenVideoSenderRef = useRef<RTCRtpSender | null>(null);
   const screenAudioSenderRef = useRef<RTCRtpSender | null>(null);
@@ -153,48 +153,16 @@ function RoomChat() {
   };
 
   const stopRingtone = useCallback(() => {
-    if (ringtoneIntervalRef.current) {
-      window.clearInterval(ringtoneIntervalRef.current);
-      ringtoneIntervalRef.current = null;
-    }
+    stopRingtoneRef.current?.();
+    stopRingtoneRef.current = null;
   }, []);
-
-  const playTone = useCallback(
-    (frequency: number, durationMs: number, volume = 0.08) => {
-      try {
-        if (!audioContextRef.current) {
-          audioContextRef.current = new AudioContext();
-        }
-        const ctx = audioContextRef.current;
-        if (!ctx) return;
-
-        const oscillator = ctx.createOscillator();
-        const gainNode = ctx.createGain();
-
-        oscillator.frequency.value = frequency;
-        gainNode.gain.value = volume;
-
-        oscillator.connect(gainNode);
-        gainNode.connect(ctx.destination);
-
-        oscillator.start();
-        oscillator.stop(ctx.currentTime + durationMs / 1000);
-      } catch {
-        // ignore audio errors
-      }
-    },
-    [],
-  );
 
   const startRingtone = useCallback(
     (type: "incoming" | "outgoing") => {
       stopRingtone();
-      const frequency = type === "incoming" ? 520 : 420;
-      ringtoneIntervalRef.current = window.setInterval(() => {
-        playTone(frequency, 350);
-      }, 1200);
+      stopRingtoneRef.current = playRingtone(type);
     },
-    [playTone, stopRingtone],
+    [stopRingtone],
   );
 
   const cleanupCall = useCallback(() => {
