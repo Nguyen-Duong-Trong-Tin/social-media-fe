@@ -7,6 +7,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMeetingUi } from "../MeetingUiContext";
 import type { PanelName } from "../MeetingUiContext";
 import ActivitiesPanel from "./ActivitiesPanel";
+import CaptionsPanel from "./CaptionsPanel";
 import ChatPanel from "./ChatPanel";
 import DetailsPanel from "./DetailsPanel";
 import EffectsPanel from "./EffectsPanel";
@@ -22,6 +23,7 @@ const TITLES: Record<PanelName, string> = {
   host: "Điều khiển của người tổ chức",
   recording: "Ghi lại",
   effects: "Hiệu ứng",
+  captions: "Phụ đề và bản chép lời",
 };
 
 const CONTENTS: Record<PanelName, ReactNode> = {
@@ -32,6 +34,7 @@ const CONTENTS: Record<PanelName, ReactNode> = {
   host: <HostPanel />,
   recording: <RecordingPanel />,
   effects: <EffectsPanel />,
+  captions: <CaptionsPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */

@@ -13,6 +13,7 @@ const MESSAGES: Record<string, string> = {
   ALREADY_RECORDING: "Cuộc họp đang được ghi hình",
   NOT_RECORDING: "Cuộc họp không được ghi hình",
   RECORDING_NOT_READY: "Bản ghi chưa sẵn sàng",
+  TRANSCRIPT_NOT_ACTIVE: "Cuộc họp không được chép lời",
   TOO_MANY_REQUESTS: "Bạn thao tác quá nhanh, hãy thử lại sau giây lát",
   STORAGE_UNAVAILABLE: "Kho lưu trữ bản ghi tạm thời không khả dụng",
   LIVEKIT_UNAVAILABLE: "Máy chủ họp tạm thời không khả dụng, vui lòng thử lại",

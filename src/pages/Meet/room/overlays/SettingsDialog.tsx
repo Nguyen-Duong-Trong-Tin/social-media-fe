@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { toast } from "react-toastify";
 
 import { canChooseSpeaker } from "../../hooks/useDeviceChoices";
+import { useCaptions } from "../contexts/CaptionsContext";
+import { CAPTION_LANGS, CAPTION_SIZES } from "../contexts/captionPrefs";
 import { useAudioProcessing } from "../hooks/useAudioProcessing";
 import { useVideoQuality } from "../hooks/useVideoQuality";
 import type { QualityChoice } from "../hooks/useVideoQuality";
@@ -35,6 +37,7 @@ function SettingsForm() {
   const { choices } = useMeetingUi();
   const quality = useVideoQuality();
   const { audio, change } = useAudioProcessing();
+  const { prefs, updatePrefs } = useCaptions();
 
   const changeAudio = (changes: Parameters<typeof change>[0]) =>
     change(changes).catch(() =>
@@ -88,6 +91,22 @@ function SettingsForm() {
           value={quality.receive}
           options={QUALITIES}
           onChange={quality.changeReceive}
+        />
+      </Field>
+      <Field label="Ngôn ngữ bạn nói (cho phụ đề)">
+        <Select
+          aria-label="Ngôn ngữ bạn nói"
+          value={prefs.lang}
+          options={CAPTION_LANGS}
+          onChange={(lang) => updatePrefs({ lang })}
+        />
+      </Field>
+      <Field label="Cỡ chữ phụ đề">
+        <Select
+          aria-label="Cỡ chữ phụ đề"
+          value={prefs.size}
+          options={CAPTION_SIZES}
+          onChange={(size) => updatePrefs({ size })}
         />
       </Field>
     </div>

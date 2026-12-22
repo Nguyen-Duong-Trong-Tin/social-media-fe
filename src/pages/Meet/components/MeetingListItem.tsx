@@ -2,6 +2,7 @@ import {
   CopyOutlined,
   DeleteOutlined,
   EditOutlined,
+  FileTextOutlined,
   PlaySquareOutlined,
 } from "@ant-design/icons";
 import { Button, Popconfirm, Tooltip } from "antd";
@@ -17,6 +18,7 @@ interface MeetingListItemProps {
   canJoin: boolean;
   onJoin: () => void;
   onShowRecordings: () => void;
+  onShowTranscript: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }
@@ -27,6 +29,7 @@ function MeetingListItem({
   canJoin,
   onJoin,
   onShowRecordings,
+  onShowTranscript,
   onEdit,
   onDelete,
 }: MeetingListItemProps) {
@@ -87,6 +90,17 @@ function MeetingListItem({
               />
             </Popconfirm>
           </>
+        )}
+        {isHost && (
+          <Tooltip title="Bản chép lời">
+            <Button
+              type="text"
+              shape="circle"
+              icon={<FileTextOutlined />}
+              aria-label={`Bản chép lời của ${meeting.title}`}
+              onClick={onShowTranscript}
+            />
+          </Tooltip>
         )}
         <Tooltip title="Bản ghi">
           <Button

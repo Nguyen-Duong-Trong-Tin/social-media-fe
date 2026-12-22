@@ -33,6 +33,7 @@ const ACTIVITIES: Activity[] = [
     icon: <Captions />,
     title: "Phụ đề và bản chép lời",
     description: "Hiện và lưu lại lời nói trong cuộc họp",
+    panel: "captions",
   },
   {
     icon: <NotebookPen />,

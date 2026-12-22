@@ -10,15 +10,16 @@ import { useShortcuts } from "./hooks/useShortcuts";
 import { useReceiveQualityLimit } from "./hooks/useVideoQuality";
 import RoomLayout from "./layouts/RoomLayout";
 import { useMeetingUi } from "./MeetingUiContext";
+import CaptionsOverlay from "./overlays/CaptionsOverlay";
 import ChatPreview from "./overlays/ChatPreview";
 import JoinRequestNotice from "./overlays/JoinRequestNotice";
 import LayoutDialog from "./overlays/LayoutDialog";
 import MeetingReadyCard from "./overlays/MeetingReadyCard";
 import { FlyingReactions, ReactionBar } from "./overlays/Reactions";
-import RecordingBadge from "./overlays/RecordingBadge";
 import RoomBanners from "./overlays/RoomBanners";
 import SettingsDialog from "./overlays/SettingsDialog";
 import ShortcutsDialog from "./overlays/ShortcutsDialog";
+import StatusBadges from "./overlays/StatusBadges";
 import SidePanel from "./panels/SidePanel";
 
 /** Everything on the screen during the call. */
@@ -42,9 +43,10 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
     <div className="flex h-dvh flex-col overflow-hidden bg-[#202124] text-[#e8eaed]">
       <div className="flex min-h-0 flex-1 gap-4 px-4 pt-4">
         <main className="relative min-w-0 flex-1">
-          <RecordingBadge />
+          <StatusBadges />
           <RoomBanners controls={controls} />
           <RoomLayout />
+          <CaptionsOverlay />
           <FlyingReactions />
         </main>
         <SidePanel />

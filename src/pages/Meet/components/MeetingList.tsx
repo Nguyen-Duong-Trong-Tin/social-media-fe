@@ -10,6 +10,7 @@ import { deleteMeeting } from "@/services/meetingApi";
 import { getMeetingErrorMessage } from "../utils/meetingError";
 import MeetingListItem from "./MeetingListItem";
 import MeetingRecordingsModal from "./MeetingRecordingsModal";
+import MeetingTranscriptModal from "./MeetingTranscriptModal";
 import ScheduleMeetingModal from "./ScheduleMeetingModal";
 
 interface MeetingListProps {
@@ -27,6 +28,7 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [edited, setEdited] = useState<IMeeting | null>(null);
   const [recordedCode, setRecordedCode] = useState<string | null>(null);
+  const [transcriptCode, setTranscriptCode] = useState<string | null>(null);
 
   const handleDelete = async (meeting: IMeeting) => {
     try {
@@ -50,6 +52,7 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
               canJoin={canJoin?.(meeting) ?? true}
               onJoin={() => navigate(`/meet/${meeting.code}`)}
               onShowRecordings={() => setRecordedCode(meeting.code)}
+              onShowTranscript={() => setTranscriptCode(meeting.code)}
               onEdit={() => {
                 setEdited(meeting);
                 setIsEditing(true);
@@ -73,6 +76,10 @@ function MeetingList({ meetings, canJoin, onChanged }: MeetingListProps) {
       <MeetingRecordingsModal
         code={recordedCode}
         onClose={() => setRecordedCode(null)}
+      />
+      <MeetingTranscriptModal
+        code={transcriptCode}
+        onClose={() => setTranscriptCode(null)}
       />
     </>
   );

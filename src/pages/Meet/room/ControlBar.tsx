@@ -33,6 +33,7 @@ import {
 } from "../hooks/useCameraEffect";
 import Clock from "./Clock";
 import ControlButton from "./ControlButton";
+import { useCaptions } from "./contexts/CaptionsContext";
 import { useChat } from "./contexts/ChatContext";
 import { useReactions } from "./contexts/ReactionsContext";
 import { useRecording } from "./contexts/RecordingContext";
@@ -69,6 +70,9 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const { unread } = useChat();
   const { isBarOpen, toggleBar } = useReactions();
   const { isRecording } = useRecording();
+  const captions = useCaptions();
+  const captionsOn = captions.isShown && captions.isActive;
+  const captionsLabel = captionsOn ? "Tắt phụ đề" : "Bật phụ đề";
   const canReact = useCanReact();
   const hand = useHand();
   const canUseEffects = useEffectsSupport();
@@ -105,6 +109,12 @@ function ControlBar({ controls }: { controls: MediaControls }) {
             icon: <Hand />,
             label: hand.raised ? "Hạ tay" : "Giơ tay",
             onClick: hand.toggleHand,
+          },
+          {
+            key: "captions",
+            icon: <Captions />,
+            label: captionsLabel,
+            onClick: captions.toggleShown,
           },
           ...(canReact
             ? [
@@ -219,9 +229,10 @@ function ControlBar({ controls }: { controls: MediaControls }) {
         {!isMobile && (
           <>
             <ControlButton
-              label="Phụ đề (sắp ra mắt)"
+              label={captionsLabel}
               icon={<Captions />}
-              disabled
+              active={captionsOn}
+              onClick={captions.toggleShown}
             />
             {canReact && (
               <ControlButton

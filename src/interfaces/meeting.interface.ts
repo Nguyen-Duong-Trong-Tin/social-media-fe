@@ -118,6 +118,7 @@ export interface IMeetingSession {
   startedByName: string | null;
   participantCount: number;
   recordingCount: number;
+  hasTranscript: boolean;
 }
 
 export interface IMeetingAttendance {
@@ -182,7 +183,8 @@ export interface IPlaybackUrl {
 export interface ITranscriptSegmentCreate {
   text: string;
   lang: string;
-  spokenAt: string;
+  /** Epoch milliseconds. */
+  spokenAt: number;
 }
 
 export interface ITranscriptSegment {

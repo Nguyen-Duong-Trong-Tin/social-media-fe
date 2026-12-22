@@ -23,6 +23,7 @@ import AttendanceModal from "@/pages/Meet/components/AttendanceModal";
 import MeetingLinkModal from "@/pages/Meet/components/MeetingLinkModal";
 import MeetingList from "@/pages/Meet/components/MeetingList";
 import MeetingRecordingsModal from "@/pages/Meet/components/MeetingRecordingsModal";
+import MeetingTranscriptModal from "@/pages/Meet/components/MeetingTranscriptModal";
 import ScheduleMeetingModal from "@/pages/Meet/components/ScheduleMeetingModal";
 import { getMeetingErrorMessage } from "@/pages/Meet/utils/meetingError";
 import { getGroupBySlug } from "@/services/groupApi";
@@ -110,6 +111,7 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [attended, setAttended] = useState<IMeetingSession | null>(null);
   const [recorded, setRecorded] = useState<IMeetingSession | null>(null);
+  const [transcribed, setTranscribed] = useState<IMeetingSession | null>(null);
 
   const loadMeetings = useCallback(async () => {
     try {
@@ -210,6 +212,11 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
           {session.recordingCount > 0 && (
             <Button size="small" onClick={() => setRecorded(session)}>
               Bản ghi
+            </Button>
+          )}
+          {session.hasTranscript && (
+            <Button size="small" onClick={() => setTranscribed(session)}>
+              Bản chép lời
             </Button>
           )}
           {isManager && (
@@ -321,6 +328,11 @@ function GroupMeetings({ group }: { group: IMyGroup }) {
         code={recorded?.meetingCode ?? null}
         sessionId={recorded?.id}
         onClose={() => setRecorded(null)}
+      />
+      <MeetingTranscriptModal
+        code={transcribed?.meetingCode ?? null}
+        sessionId={transcribed?.id}
+        onClose={() => setTranscribed(null)}
       />
     </div>
   );
