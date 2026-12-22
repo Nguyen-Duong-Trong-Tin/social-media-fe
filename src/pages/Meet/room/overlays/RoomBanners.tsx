@@ -3,6 +3,7 @@ import { Button } from "antd";
 import { ConnectionState } from "livekit-client";
 
 import type { MediaControls } from "../hooks/useMediaControls";
+import BreakoutBanner from "./BreakoutBanner";
 
 const CONNECTION_MESSAGES: Partial<Record<ConnectionState, string>> = {
   [ConnectionState.Connecting]: "Đang tham gia…",
@@ -24,6 +25,7 @@ function RoomBanners({ controls }: { controls: MediaControls }) {
           {message}
         </div>
       )}
+      <BreakoutBanner />
       {controls.presenting && (
         <div className="flex items-center gap-3 rounded-full bg-[#2d2e30] py-1.5 pr-1.5 pl-4 text-sm shadow-lg">
           Bạn đang trình bày

@@ -6,13 +6,16 @@ import { toast } from "react-toastify";
 import { endMeeting } from "@/services/meetingApi";
 
 import { getMeetingErrorMessage } from "../utils/meetingError";
+import { useBreakouts } from "./contexts/BreakoutContext";
 import { useMyMeetingRole } from "./hooks/useMyMeetingRole";
 import { useMeetingUi } from "./MeetingUiContext";
 
 function LeaveButton() {
   const room = useRoomContext();
-  const { code } = useMeetingUi();
+  const { code, breakout } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
+  const { enter } = useBreakouts();
+  const hasMenu = canModerate || Boolean(breakout);
   const [modal, modalHolder] = Modal.useModal();
 
   const leave = () => room.disconnect();
@@ -39,7 +42,7 @@ function LeaveButton() {
     <button
       type="button"
       aria-label="Rời khỏi cuộc gọi"
-      onClick={canModerate ? undefined : leave}
+      onClick={hasMenu ? undefined : leave}
       className="flex h-11 w-16 cursor-pointer items-center justify-center rounded-full bg-[#ea4335] text-white hover:bg-[#d93025]"
     >
       <Phone size={22} className="rotate-[135deg]" />
@@ -49,19 +52,32 @@ function LeaveButton() {
   return (
     <>
       {modalHolder}
-      {canModerate ? (
+      {hasMenu ? (
         <Dropdown
           trigger={["click"]}
           placement="top"
           menu={{
             items: [
+              ...(breakout
+                ? [
+                    {
+                      key: "return",
+                      label: "Quay lại phòng chính",
+                      onClick: () => enter(null),
+                    },
+                  ]
+                : []),
               { key: "leave", label: "Rời cuộc gọi", onClick: leave },
-              {
-                key: "end",
-                danger: true,
-                label: "Kết thúc cuộc gọi cho mọi người",
-                onClick: confirmEnd,
-              },
+              ...(canModerate
+                ? [
+                    {
+                      key: "end",
+                      danger: true,
+                      label: "Kết thúc cuộc gọi cho mọi người",
+                      onClick: confirmEnd,
+                    },
+                  ]
+                : []),
             ],
           }}
         >

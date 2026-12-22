@@ -3,7 +3,10 @@ import { useState } from "react";
 import InviteModal from "../components/InviteModal";
 import ControlBar from "./ControlBar";
 import { useHand } from "./hooks/useHand";
-import { useHostActionToasts, useMediaControls } from "./hooks/useMediaControls";
+import {
+  useHostActionToasts,
+  useMediaControls,
+} from "./hooks/useMediaControls";
 import { useMyMeetingRole } from "./hooks/useMyMeetingRole";
 import { useRoomSounds } from "./hooks/useRoomSounds";
 import { useShortcuts } from "./hooks/useShortcuts";
@@ -24,7 +27,7 @@ import SidePanel from "./panels/SidePanel";
 
 /** Everything on the screen during the call. */
 function RoomStage({ isInstant }: { isInstant: boolean }) {
-  const { code, dialog, setDialog } = useMeetingUi();
+  const { code, breakout, dialog, setDialog } = useMeetingUi();
   const { canModerate } = useMyMeetingRole();
   const { toggleHand } = useHand();
   const controls = useMediaControls();
@@ -36,7 +39,8 @@ function RoomStage({ isInstant }: { isInstant: boolean }) {
   useShortcuts([
     { code: "KeyD", action: controls.toggleMic },
     { code: "KeyE", action: controls.toggleCamera },
-    { code: "KeyH", alt: true, action: toggleHand },
+    // Hands are raised in the main room only
+    ...(breakout ? [] : [{ code: "KeyH", alt: true, action: toggleHand }]),
   ]);
 
   return (

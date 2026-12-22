@@ -60,6 +60,8 @@ const ACTIVITIES: Activity[] = [
     icon: <Split />,
     title: "Phòng nhóm nhỏ",
     description: "Chia mọi người thành các nhóm",
+    panel: "breakouts",
+    hostOnly: true,
   },
 ];
 

@@ -26,7 +26,7 @@ export function useMediaControls() {
   const { localParticipant } = useRoomContext();
   const { choices } = useMeetingUi();
   const { settings } = useMeetingRoomState();
-  const { canModerate } = useMyMeetingRole();
+  const { isOrganizer } = useMyMeetingRole();
   const micOn = useIsMicOn(localParticipant);
   const cameraOn = useIsCameraOn(localParticipant);
   const presenting = useIsPresenting(localParticipant);
@@ -35,9 +35,9 @@ export function useMediaControls() {
   /** Tells my own muting from the host's. */
   const isTogglingMic = useRef(false);
 
-  const micLocked = !settings.allowMicrophone && !canModerate;
-  const cameraLocked = !settings.allowCamera && !canModerate;
-  const presentLocked = !settings.allowScreenShare && !canModerate;
+  const micLocked = !settings.allowMicrophone && !isOrganizer;
+  const cameraLocked = !settings.allowCamera && !isOrganizer;
+  const presentLocked = !settings.allowScreenShare && !isOrganizer;
 
   const run = async (action: () => Promise<unknown>) => {
     if (busy) return;
@@ -125,7 +125,7 @@ const FORCED_MUTE_DELAY_MS = 600;
 export function useHostActionToasts(controls: MediaControls) {
   const { localParticipant } = useRoomContext();
   const { settings } = useMeetingRoomState();
-  const { canModerate } = useMyMeetingRole();
+  const { isOrganizer } = useMyMeetingRole();
   const previous = useRef(settings);
   const { micLocked, isTogglingMic } = controls;
   const latest = useRef({ micLocked });
@@ -137,14 +137,14 @@ export function useHostActionToasts(controls: MediaControls) {
   useEffect(() => {
     const old = previous.current;
     previous.current = settings;
-    if (canModerate) return;
+    if (isOrganizer) return;
 
     (Object.keys(LOCK_MESSAGES) as (keyof MeetingSettings)[]).forEach((key) => {
       if (old[key] && !settings[key]) {
         toast.info(LOCK_MESSAGES[key], { toastId: key });
       }
     });
-  }, [settings, canModerate]);
+  }, [settings, isOrganizer]);
 
   useEffect(() => {
     let timeout: number | undefined;

@@ -1,4 +1,5 @@
 import type {
+  IBreakoutRoom,
   IMeeting,
   IMeetingAttendance,
   IMeetingCreate,
@@ -149,8 +150,7 @@ export const lowerAllHands = (code: string) =>
 export const inviteToMeeting = (
   code: string,
   dto: { userIds?: number[]; emails?: string[] },
-) =>
-  unwrap<IMeetingInvitee[]>(http.post(`${BASE}/${code}/invitations`, dto));
+) => unwrap<IMeetingInvitee[]>(http.post(`${BASE}/${code}/invitations`, dto));
 
 export const getInvitees = (code: string) =>
   unwrap<IMeetingInvitee[]>(http.get(`${BASE}/${code}/invitees`));
@@ -278,21 +278,13 @@ export const getQuestions = (code: string) =>
   unwrap<IMeetingQuestion[]>(http.get(`${BASE}/${code}/questions`));
 
 export const askQuestion = (code: string, content: string) =>
-  unwrap<IMeetingQuestion>(
-    http.post(`${BASE}/${code}/questions`, { content }),
-  );
+  unwrap<IMeetingQuestion>(http.post(`${BASE}/${code}/questions`, { content }));
 
 /** Upvotes, or takes the upvote back. */
 export const toggleQuestionUpvote = (code: string, id: number) =>
-  unwrap<IMeetingQuestion>(
-    http.post(`${BASE}/${code}/questions/${id}/upvote`),
-  );
+  unwrap<IMeetingQuestion>(http.post(`${BASE}/${code}/questions/${id}/upvote`));
 
-export const setQuestionAnswered = (
-  code: string,
-  id: number,
-  value: boolean,
-) =>
+export const setQuestionAnswered = (code: string, id: number, value: boolean) =>
   unwrap<IMeetingQuestion>(
     http.post(`${BASE}/${code}/questions/${id}/answered`, { value }),
   );
@@ -304,3 +296,30 @@ export const setQuestionHidden = (code: string, id: number, value: boolean) =>
 
 export const deleteQuestion = (code: string, id: number) =>
   unwrap<null>(http.delete(`${BASE}/${code}/questions/${id}`));
+
+/** Suggests how to split the people in the main room. Nothing is saved. */
+export const shuffleBreakouts = (code: string, roomCount: number) =>
+  unwrap<Pick<IBreakoutRoom, "name" | "members">[]>(
+    http.post(`${BASE}/${code}/breakouts/shuffle`, { roomCount }),
+  );
+
+export const openBreakouts = (
+  code: string,
+  rooms: { name: string; userIds: number[] }[],
+  durationMinutes: number | null,
+) =>
+  unwrap<IBreakoutRoom[]>(
+    http.post(`${BASE}/${code}/breakouts`, { rooms, durationMinutes }),
+  );
+
+export const getBreakouts = (code: string) =>
+  unwrap<IBreakoutRoom[]>(http.get(`${BASE}/${code}/breakouts`));
+
+export const joinBreakout = (code: string, id: number) =>
+  unwrap<IMeetingJoin>(http.post(`${BASE}/${code}/breakouts/${id}/join`));
+
+export const closeBreakouts = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/breakouts/close`));
+
+export const askBreakoutHelp = (code: string) =>
+  unwrap<null>(http.post(`${BASE}/${code}/breakouts/help`));

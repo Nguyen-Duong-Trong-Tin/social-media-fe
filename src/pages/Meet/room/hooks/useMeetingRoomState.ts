@@ -6,7 +6,7 @@ import { useMeetingUi } from "../MeetingUiContext";
 
 /** Settings, recording and captions of the meeting, the same for everyone in the room. */
 export function useMeetingRoomState() {
-  const { meeting, join } = useMeetingUi();
+  const { meeting, join, breakout } = useMeetingUi();
   const { metadata } = useRoomInfo();
 
   return useMemo(
@@ -26,7 +26,7 @@ export function useMeetingRoomState() {
           muteOnEntry: meeting.muteOnEntry,
         },
         recording: {
-          active: meeting.recordingActive,
+          active: meeting.recordingActive && !breakout,
           recordingId: null,
           startedByName: null,
         },
@@ -34,6 +34,6 @@ export function useMeetingRoomState() {
         transcript: { active: false },
         notes: { active: false },
       }),
-    [metadata, meeting, join],
+    [metadata, meeting, join, breakout],
   );
 }

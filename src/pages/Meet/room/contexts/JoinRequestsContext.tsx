@@ -38,7 +38,7 @@ const JoinRequestsContext = createContext<JoinRequestsValue | undefined>(
 
 export function JoinRequestsProvider({ children }: { children: ReactNode }) {
   const { code } = useMeetingUi();
-  const { canModerate } = useMyMeetingRole();
+  const { isOrganizer } = useMyMeetingRole();
   const { connected } = useRealtime();
   const [requests, setRequests] = useState<IMeetingJoinRequest[]>([]);
 
@@ -52,12 +52,12 @@ export function JoinRequestsProvider({ children }: { children: ReactNode }) {
 
   // Also after reconnecting, as the events in between are lost
   useEffect(() => {
-    if (canModerate) {
+    if (isOrganizer) {
       load();
     } else {
       setRequests([]);
     }
-  }, [canModerate, connected, load]);
+  }, [isOrganizer, connected, load]);
 
   const drop = (userId: number) =>
     setRequests((old) => old.filter((request) => request.userId !== userId));
@@ -65,7 +65,7 @@ export function JoinRequestsProvider({ children }: { children: ReactNode }) {
   useMeetingEvent(
     ["JOIN_REQUEST_CREATED", "JOIN_REQUEST_CANCELED", "JOIN_REQUEST_RESOLVED"],
     (event) => {
-      if (event.meetingCode !== code || !canModerate) return;
+      if (event.meetingCode !== code || !isOrganizer) return;
 
       if (event.type !== "JOIN_REQUEST_CREATED") {
         drop(event.data.userId);

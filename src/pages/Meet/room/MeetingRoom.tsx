@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 
 import type {
+  IBreakoutTarget,
   IMeetingDetail,
   IMeetingJoin,
 } from "@/interfaces/meeting.interface";
@@ -16,6 +17,8 @@ import { getAudioCaptureOptions } from "../utils/audioCapture";
 import { getDeviceErrorMessage } from "../utils/deviceError";
 import { hasHostRights } from "../utils/roomMetadata";
 import { ActivitiesProvider } from "./contexts/ActivitiesContext";
+import { BreakoutProvider } from "./contexts/BreakoutContext";
+import type { MediaState, SwitchRoom } from "./contexts/BreakoutContext";
 import { CaptionsProvider } from "./contexts/CaptionsContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import { EffectsProvider } from "./contexts/EffectsContext";
@@ -82,20 +85,28 @@ const handleDeviceFailure = (
 export interface MeetingRoomProps {
   meeting: IMeetingDetail;
   join: IMeetingJoin;
+  /** The breakout room to be in, or null for the main room. */
+  breakout: IBreakoutTarget | null;
+  /** Devices that were on in the room before this one. Without it the choices count. */
+  media?: MediaState;
   choices: DeviceChoices;
   /** Effect of the camera, ready before it starts so nobody sees it without. */
   effectProcessor: VideoCaptureOptions["processor"];
   /** The user has just created this meeting to start it right away. */
   isInstant: boolean;
+  onSwitch: SwitchRoom;
   onLeft: (reason?: DisconnectReason) => void;
 }
 
 function MeetingRoom({
   meeting,
   join,
+  breakout,
+  media,
   choices,
   effectProcessor,
   isInstant,
+  onSwitch,
   onLeft,
 }: MeetingRoomProps) {
   const [room] = useState(() => createRoom(choices, effectProcessor));
@@ -103,8 +114,12 @@ function MeetingRoom({
   const [initial] = useState(() => {
     const isHost = hasHostRights(join.role);
     return {
-      audio: choices.micEnabled && (meeting.allowMicrophone || isHost),
-      video: choices.cameraEnabled && (meeting.allowCamera || isHost),
+      audio:
+        (media?.mic ?? choices.micEnabled) &&
+        (meeting.allowMicrophone || isHost),
+      video:
+        (media?.camera ?? choices.cameraEnabled) &&
+        (meeting.allowCamera || isHost),
     };
   });
 
@@ -134,7 +149,12 @@ function MeetingRoom({
           }
         }}
       >
-        <MeetingUiProvider meeting={meeting} join={join} choices={choices}>
+        <MeetingUiProvider
+          meeting={meeting}
+          join={join}
+          breakout={breakout}
+          choices={choices}
+        >
           <JoinRequestsProvider>
             <ChatProvider>
               <RaisedHandsProvider>
@@ -143,7 +163,9 @@ function MeetingRoom({
                     <EffectsProvider>
                       <CaptionsProvider>
                         <ActivitiesProvider>
-                          <RoomStage isInstant={isInstant} />
+                          <BreakoutProvider onSwitch={onSwitch}>
+                            <RoomStage isInstant={isInstant} />
+                          </BreakoutProvider>
                         </ActivitiesProvider>
                       </CaptionsProvider>
                     </EffectsProvider>

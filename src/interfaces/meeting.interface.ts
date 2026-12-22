@@ -5,17 +5,11 @@ export type MeetingParticipantRole = "HOST" | "CO_HOST" | "INVITEE";
 export type MeetingRole = "HOST" | "CO_HOST" | "PARTICIPANT";
 export type MeetingJoinMode = "DIRECT" | "ASK" | "WAIT_FOR_HOST" | "DENIED";
 export type MeetingAdmissionStatus =
-  | "PENDING"
-  | "ADMITTED"
-  | "DENIED"
-  | "REMOVED";
+  "PENDING" | "ADMITTED" | "DENIED" | "REMOVED";
 export type MeetingListScope = "ALL" | "UPCOMING" | "LIVE" | "PAST";
 export type MeetingTrackSource = "MICROPHONE" | "CAMERA" | "SCREEN_SHARE";
 export type MeetingRecordingStatus =
-  | "STARTING"
-  | "RECORDING"
-  | "READY"
-  | "FAILED";
+  "STARTING" | "RECORDING" | "READY" | "FAILED";
 export type MeetingNotesStatus = "PENDING" | "PROCESSING" | "READY" | "FAILED";
 
 /** Dates are local times without a zone, e.g. "2026-12-20T19:00:00". */
@@ -288,4 +282,23 @@ export interface IMeetingQuestion {
   createdAt: string;
   /** The higher one of two states of the same question is the latest. */
   version: number;
+}
+
+export interface IBreakoutMember {
+  userId: number;
+  fullName: string;
+  avatar: string | null;
+}
+
+/** A breakout room to go to. */
+export interface IBreakoutTarget {
+  id: number;
+  name: string;
+  endsAt: string | null;
+}
+
+export interface IBreakoutRoom extends IBreakoutTarget {
+  /** People have been told to go back, nobody can enter any more. */
+  closing: boolean;
+  members: IBreakoutMember[];
 }

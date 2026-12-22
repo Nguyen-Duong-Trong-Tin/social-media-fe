@@ -1,6 +1,7 @@
 import { Button, ConfigProvider, Spin } from "antd";
 import axios from "axios";
-import type { DisconnectReason, VideoCaptureOptions } from "livekit-client";
+import { DisconnectReason } from "livekit-client";
+import type { VideoCaptureOptions } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Navigate,
@@ -15,6 +16,7 @@ import { getCookie } from "@/helpers/cookies";
 import { getLoginUrl } from "@/helpers/session";
 import { useMeetingEvent } from "@/hooks/useMeetingEvent";
 import type {
+  IBreakoutTarget,
   IMeetingDetail,
   IMeetingJoin,
   MeetingJoinMode,
@@ -24,6 +26,7 @@ import {
   createJoinRequest,
   getMeeting,
   getMyJoinRequest,
+  joinBreakout,
   joinMeeting,
 } from "@/services/meetingApi";
 
@@ -34,10 +37,14 @@ import PostCallScreen from "./postcall/PostCallScreen";
 import AskingScreen from "./prejoin/AskingScreen";
 import LobbyLayout from "./prejoin/LobbyLayout";
 import PreJoinScreen from "./prejoin/PreJoinScreen";
+import type { MediaState, SwitchRoom } from "./room/contexts/BreakoutContext";
 import MeetingRoom from "./room/MeetingRoom";
 import { createEffectProcessor } from "./utils/cameraEffects";
 import { normalizeMeetingCode } from "./utils/meetingCode";
-import { getMeetingErrorCode, getMeetingErrorMessage } from "./utils/meetingError";
+import {
+  getMeetingErrorCode,
+  getMeetingErrorMessage,
+} from "./utils/meetingError";
 
 const LOBBY_REFRESH_MS = 5000;
 const ASKING_REFRESH_MS = 3000;
@@ -113,6 +120,8 @@ function Meeting({ code }: { code: string }) {
   const [view, setView] = useState<View>("loading");
   const [meeting, setMeeting] = useState<IMeetingDetail | null>(null);
   const [join, setJoin] = useState<IMeetingJoin | null>(null);
+  const [breakout, setBreakout] = useState<IBreakoutTarget | null>(null);
+  const [media, setMedia] = useState<MediaState>();
   const [effectProcessor, setEffectProcessor] =
     useState<VideoCaptureOptions["processor"]>();
   const [isInstant, setIsInstant] = useState(false);
@@ -121,6 +130,8 @@ function Meeting({ code }: { code: string }) {
   );
   const [leftReason, setLeftReason] = useState<DisconnectReason>();
   const isJoining = useRef(false);
+  /** Disconnections of the rooms before it are not the user leaving. */
+  const latestJoin = useRef<IMeetingJoin | null>(null);
 
   const joinMode = meeting?.joinMode;
   const title = meeting?.title;
@@ -181,6 +192,19 @@ function Meeting({ code }: { code: string }) {
     setView("lobby");
   }, []);
 
+  const prepareEffect = useCallback(
+    () =>
+      createEffectProcessor(effect).catch(() => {
+        // Entering with the background in plain view is worse than without the camera
+        toast.error(`${EFFECT_ERROR} nên máy ảnh đang tắt`);
+        setCameraEnabled(false);
+        return null;
+      }),
+    // setCameraEnabled only saves the choice
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [effect],
+  );
+
   const handleJoin = useCallback(async () => {
     // An approval can arrive from the event and from the polling at the same time
     if (isJoining.current) return;
@@ -190,24 +214,73 @@ function Meeting({ code }: { code: string }) {
     try {
       const [newJoin, processor] = await Promise.all([
         joinMeeting(code),
-        createEffectProcessor(effect).catch(() => {
-          // Entering with the background in plain view is worse than without the camera
-          toast.error(`${EFFECT_ERROR} nên máy ảnh đang tắt`);
-          setCameraEnabled(false);
-          return undefined;
-        }),
+        prepareEffect(),
       ]);
+      latestJoin.current = newJoin;
       setJoin(newJoin);
-      setEffectProcessor(processor);
+      setBreakout(null);
+      setMedia(undefined);
+      setEffectProcessor(processor ?? undefined);
       setView("inCall");
     } catch (error) {
       handleRefused(error);
     } finally {
       isJoining.current = false;
     }
-    // setCameraEnabled only saves the choice
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, effect, handleRefused]);
+  }, [code, prepareEffect, handleRefused]);
+
+  const handleSwitch = useCallback<SwitchRoom>(
+    async (target, newMedia) => {
+      if (isJoining.current) return false;
+
+      isJoining.current = true;
+      try {
+        // The user stays in the old room until the new one can be entered
+        const [newJoin, newMeeting, processor] = await Promise.all([
+          target ? joinBreakout(code, target.id) : joinMeeting(code),
+          getMeeting(code),
+          prepareEffect(),
+        ]);
+        latestJoin.current = newJoin;
+        setJoin(newJoin);
+        setMeeting(newMeeting);
+        setBreakout(target);
+        setMedia(
+          newMedia &&
+            (processor === null ? { ...newMedia, camera: false } : newMedia),
+        );
+        setEffectProcessor(processor ?? undefined);
+        setIsInstant(false);
+        return true;
+      } catch (error) {
+        toast.error(getMeetingErrorMessage(error, "Không chuyển phòng được"));
+        return false;
+      } finally {
+        isJoining.current = false;
+      }
+    },
+    [code, prepareEffect],
+  );
+
+  const showLeft = (reason?: DisconnectReason) => {
+    setLeftReason(reason);
+    setIsInstant(false);
+    setSkipLobby(false);
+    setView("left");
+  };
+
+  const handleLeft = async (reason?: DisconnectReason) => {
+    if (latestJoin.current !== join) return;
+
+    // A closed breakout room is not the end of the meeting. Joining without asking would start a new one.
+    if (breakout && reason === DisconnectReason.ROOM_DELETED) {
+      const loaded = await refresh();
+      if (loaded?.live && (await handleSwitch(null))) return;
+      // Somewhere else already, or on the way there
+      if (latestJoin.current !== join || isJoining.current) return;
+    }
+    showLeft(reason);
+  };
 
   const handleAsk = async () => {
     setView("asking");
@@ -376,17 +449,17 @@ function Meeting({ code }: { code: string }) {
   if (view === "inCall" && meeting && join) {
     return (
       <MeetingRoom
+        // Every room starts from scratch
+        key={join.roomName}
         meeting={meeting}
         join={join}
+        breakout={breakout}
+        media={media}
         choices={choices}
         effectProcessor={effectProcessor}
         isInstant={isInstant}
-        onLeft={(reason) => {
-          setLeftReason(reason);
-          setIsInstant(false);
-          setSkipLobby(false);
-          setView("left");
-        }}
+        onSwitch={handleSwitch}
+        onLeft={handleLeft}
       />
     );
   }

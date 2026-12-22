@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Smile,
   Sparkles,
+  Split,
   Users,
   Video,
   VideoOff,
@@ -64,9 +65,9 @@ const getPresentLabel = ({ presentLocked, presenting }: MediaControls) => {
 
 function ControlBar({ controls }: { controls: MediaControls }) {
   const isMobile = useIsMobile();
-  const { code, choices, panel, setPanel, togglePanel, setDialog } =
+  const { code, breakout, choices, panel, setPanel, togglePanel, setDialog } =
     useMeetingUi();
-  const { canModerate } = useMyMeetingRole();
+  const { canModerate, isOrganizer } = useMyMeetingRole();
   const participants = useParticipants();
   const { unread } = useChat();
   const { isBarOpen, toggleBar } = useReactions();
@@ -87,19 +88,30 @@ function ControlBar({ controls }: { controls: MediaControls }) {
       icon: <Users />,
       badge: participants.length,
     },
-    {
-      name: "chat",
-      label: "Trò chuyện với mọi người",
-      icon: <MessageSquareText />,
-      badge: unread,
-    },
-    {
-      name: "activities",
-      label: "Hoạt động",
-      icon: <Shapes />,
-      badge: newPolls + newQuestions,
-    },
   ];
+  // Chat, polls and the like belong to the main room
+  if (!breakout) {
+    panelButtons.push(
+      {
+        name: "chat",
+        label: "Trò chuyện với mọi người",
+        icon: <MessageSquareText />,
+        badge: unread,
+      },
+      {
+        name: "activities",
+        label: "Hoạt động",
+        icon: <Shapes />,
+        badge: newPolls + newQuestions,
+      },
+    );
+  } else if (isOrganizer) {
+    panelButtons.push({
+      name: "breakouts",
+      label: "Phòng nhóm nhỏ",
+      icon: <Split />,
+    });
+  }
   if (canModerate) {
     panelButtons.push({
       name: "host",
@@ -111,18 +123,22 @@ function ControlBar({ controls }: { controls: MediaControls }) {
   const moreItems: MenuProps["items"] = [
     ...(isMobile
       ? [
-          {
-            key: "hand",
-            icon: <Hand />,
-            label: hand.raised ? "Hạ tay" : "Giơ tay",
-            onClick: hand.toggleHand,
-          },
-          {
-            key: "captions",
-            icon: <Captions />,
-            label: captionsLabel,
-            onClick: captions.toggleShown,
-          },
+          ...(breakout
+            ? []
+            : [
+                {
+                  key: "hand",
+                  icon: <Hand />,
+                  label: hand.raised ? "Hạ tay" : "Giơ tay",
+                  onClick: hand.toggleHand,
+                },
+                {
+                  key: "captions",
+                  icon: <Captions />,
+                  label: captionsLabel,
+                  onClick: captions.toggleShown,
+                },
+              ]),
           ...(canReact
             ? [
                 {
@@ -235,12 +251,14 @@ function ControlBar({ controls }: { controls: MediaControls }) {
         </div>
         {!isMobile && (
           <>
-            <ControlButton
-              label={captionsLabel}
-              icon={<Captions />}
-              active={captionsOn}
-              onClick={captions.toggleShown}
-            />
+            {!breakout && (
+              <ControlButton
+                label={captionsLabel}
+                icon={<Captions />}
+                active={captionsOn}
+                onClick={captions.toggleShown}
+              />
+            )}
             {canReact && (
               <ControlButton
                 label="Gửi biểu tượng cảm xúc"
@@ -260,12 +278,14 @@ function ControlBar({ controls }: { controls: MediaControls }) {
                 onClick={controls.togglePresenting}
               />
             )}
-            <ControlButton
-              label={hand.raised ? "Hạ tay" : "Giơ tay"}
-              icon={<Hand />}
-              active={hand.raised}
-              onClick={hand.toggleHand}
-            />
+            {!breakout && (
+              <ControlButton
+                label={hand.raised ? "Hạ tay" : "Giơ tay"}
+                icon={<Hand />}
+                active={hand.raised}
+                onClick={hand.toggleHand}
+              />
+            )}
           </>
         )}
         <Dropdown

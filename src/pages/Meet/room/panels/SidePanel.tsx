@@ -7,6 +7,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMeetingUi } from "../MeetingUiContext";
 import type { PanelName } from "../MeetingUiContext";
 import ActivitiesPanel from "./ActivitiesPanel";
+import BreakoutsPanel from "./BreakoutsPanel";
 import CaptionsPanel from "./CaptionsPanel";
 import ChatPanel from "./ChatPanel";
 import DetailsPanel from "./DetailsPanel";
@@ -30,6 +31,7 @@ const TITLES: Record<PanelName, string> = {
   notes: "Ghi chú cho tôi",
   polls: "Bình chọn",
   questions: "Hỏi đáp",
+  breakouts: "Phòng nhóm nhỏ",
 };
 
 const CONTENTS: Record<PanelName, ReactNode> = {
@@ -44,6 +46,7 @@ const CONTENTS: Record<PanelName, ReactNode> = {
   notes: <NotesPanel />,
   polls: <PollsPanel />,
   questions: <QuestionsPanel />,
+  breakouts: <BreakoutsPanel />,
 };
 
 /** Column on the right, or a drawer from the bottom on small screens. */

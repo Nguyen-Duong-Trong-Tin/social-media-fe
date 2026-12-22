@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import type {
+  IBreakoutTarget,
   IMeetingDetail,
   IMeetingJoin,
 } from "@/interfaces/meeting.interface";
@@ -21,7 +22,8 @@ export type PanelName =
   | "captions"
   | "notes"
   | "polls"
-  | "questions";
+  | "questions"
+  | "breakouts";
 export type DialogName = "layout" | "settings" | "shortcuts" | "invite";
 
 interface MeetingUiValue {
@@ -29,6 +31,8 @@ interface MeetingUiValue {
   /** As it was when the user entered; the live settings are in useMeetingRoomState. */
   meeting: IMeetingDetail;
   join: IMeetingJoin;
+  /** The breakout room this is, or null in the main room. */
+  breakout: IBreakoutTarget | null;
   choices: DeviceChoices;
   /** Only one panel is open at a time. */
   panel: PanelName | null;
@@ -48,6 +52,7 @@ const MeetingUiContext = createContext<MeetingUiValue | undefined>(undefined);
 interface MeetingUiProviderProps {
   meeting: IMeetingDetail;
   join: IMeetingJoin;
+  breakout: IBreakoutTarget | null;
   choices: DeviceChoices;
   children: ReactNode;
 }
@@ -56,6 +61,7 @@ interface MeetingUiProviderProps {
 export function MeetingUiProvider({
   meeting,
   join,
+  breakout,
   choices,
   children,
 }: MeetingUiProviderProps) {
@@ -69,6 +75,7 @@ export function MeetingUiProvider({
       code: meeting.code,
       meeting,
       join,
+      breakout,
       choices,
       panel,
       setPanel,
@@ -82,7 +89,17 @@ export function MeetingUiProvider({
       layout,
       updateLayout,
     }),
-    [meeting, join, choices, panel, dialog, pinnedId, layout, updateLayout],
+    [
+      meeting,
+      join,
+      breakout,
+      choices,
+      panel,
+      dialog,
+      pinnedId,
+      layout,
+      updateLayout,
+    ],
   );
 
   return (
