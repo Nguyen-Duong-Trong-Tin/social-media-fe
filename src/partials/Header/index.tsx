@@ -22,14 +22,15 @@ import {
   approveJoinRequestGroup,
   rejectJoinRequestGroup,
 } from "@/services/group";
-import { findUserById, userFindUserByIds } from "@/services/user";
+import { userFindUserByIds } from "@/services/user";
 import type { IUser } from "@/interfaces/user.interface";
+
+import HeaderAccountMenu from "./HeaderAccountMenu";
 
 import "./Header.css";
 
 function Header() {
   const navigate = useNavigate();
-  const userSlug = getCookie("userSlug");
   const accessToken = getCookie("accessToken");
   const userId = getCookie("userId");
   const [searchText, setSearchText] = useState("");
@@ -56,14 +57,9 @@ function Header() {
   >([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [senderById, setSenderById] = useState<Record<string, IUser>>({});
-  const [currentUser, setCurrentUser] = useState<IUser | null>(null);
 
   const navigateToHome = () => {
     navigate("/");
-  };
-
-  const navigateToMyProfile = () => {
-    navigate(`/profile/${userSlug}`);
   };
 
   const navigateToMyGroups = () => {
@@ -275,24 +271,6 @@ function Header() {
     fetchSenders();
   }, [accessToken, notifications, senderById]);
 
-  useEffect(() => {
-    const fetchCurrentUser = async () => {
-      if (!accessToken || !userId) {
-        setCurrentUser(null);
-        return;
-      }
-
-      try {
-        const response = await findUserById({ accessToken, id: userId });
-        setCurrentUser(response.data?.data || null);
-      } catch {
-        setCurrentUser(null);
-      }
-    };
-
-    fetchCurrentUser();
-  }, [accessToken, userId]);
-
   return (
     <header className="header-container">
       {/* Logo */}
@@ -330,22 +308,7 @@ function Header() {
       </nav>
 
       <div className="header-actions">
-        {currentUser && (
-          <button
-            type="button"
-            className="header-user"
-            onClick={navigateToMyProfile}
-            aria-label="Open your profile"
-          >
-            <img
-              className="header-user-avatar"
-              src={currentUser.avatar}
-              alt={currentUser.fullName}
-              referrerPolicy="no-referrer"
-            />
-            <span className="header-user-name">{currentUser.fullName}</span>
-          </button>
-        )}
+        <HeaderAccountMenu />
         <Badge
           count={friendRequestCount}
           size="small"

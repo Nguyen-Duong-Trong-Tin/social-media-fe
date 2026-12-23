@@ -12,3 +12,9 @@ export const getUserProfile = (slug: string) =>
   unwrap<IUserProfile>(
     http.get(`/v1/users/profile/${encodeURIComponent(slug)}`),
   );
+
+/** Logs the current user out everywhere, on this device too. */
+export const changePassword = (dto: {
+  currentPassword: string;
+  newPassword: string;
+}) => unwrap<null>(http.post("/v1/users/me/change-password", dto));

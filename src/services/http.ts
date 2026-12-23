@@ -125,8 +125,12 @@ export const unwrap = async <T>(
   return response.data.data;
 };
 
+/** A code comes first, and may be followed by its details. */
+export const getErrors = (error: unknown) =>
+  axios.isAxiosError<IApiResponse<unknown>>(error)
+    ? (error.response?.data?.errors ?? [])
+    : [];
+
 /** First error sent by the backend, or the fallback when there is none. */
-export const getErrorMessage = (error: unknown, fallback: string) => {
-  if (!axios.isAxiosError<IApiResponse<unknown>>(error)) return fallback;
-  return error.response?.data?.errors?.[0] ?? fallback;
-};
+export const getErrorMessage = (error: unknown, fallback: string) =>
+  getErrors(error)[0] ?? fallback;

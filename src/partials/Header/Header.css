@@ -149,15 +149,6 @@
   outline-offset: 2px;
 }
 
-.header-user-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.35);
-}
-
 .header-user-name {
   white-space: nowrap;
   overflow: hidden;

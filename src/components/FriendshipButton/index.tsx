@@ -3,6 +3,7 @@ import {
   CloseOutlined,
   DownOutlined,
   EllipsisOutlined,
+  FlagOutlined,
   StopOutlined,
   TeamOutlined,
   UserAddOutlined,
@@ -14,6 +15,7 @@ import type { MenuProps } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
+import ReportDialog from "@/components/ReportDialog";
 import { getFriendErrorCode, getFriendErrorMessage } from "@/helpers/friendError";
 import {
   notifyRelationshipChange,
@@ -69,6 +71,7 @@ function FriendshipButton({
     given ?? null,
   );
   const [isBusy, setIsBusy] = useState(false);
+  const [isReporting, setIsReporting] = useState(false);
   const [modal, modalHolder] = Modal.useModal();
   const { startCall, isStarting } = useStartCall();
 
@@ -223,12 +226,22 @@ function FriendshipButton({
 
   const more: MenuProps["items"] = [
     {
-      key: "block",
-      icon: <StopOutlined />,
-      label: "Chặn",
-      danger: true,
-      onClick: confirmBlock,
+      key: "report",
+      icon: <FlagOutlined />,
+      label: "Báo cáo",
+      onClick: () => setIsReporting(true),
     },
+    ...(status === "BLOCKED"
+      ? []
+      : [
+          {
+            key: "block",
+            icon: <StopOutlined />,
+            label: "Chặn",
+            danger: true,
+            onClick: confirmBlock,
+          },
+        ]),
   ];
 
   const mainClassName = "min-w-0 flex-1";
@@ -236,6 +249,13 @@ function FriendshipButton({
   return (
     <div className={`flex gap-2 ${className}`}>
       {modalHolder}
+      <ReportDialog
+        open={isReporting}
+        onClose={() => setIsReporting(false)}
+        targetType="USER"
+        targetId={userId}
+        name={name}
+      />
 
       {status === "NONE" && (
         <Button
@@ -281,7 +301,7 @@ function FriendshipButton({
         </Dropdown>
       )}
 
-      {status === "BLOCKED" ? (
+      {status === "BLOCKED" && (
         <Button
           disabled={isBusy}
           className={mainClassName}
@@ -289,15 +309,15 @@ function FriendshipButton({
         >
           Bỏ chặn
         </Button>
-      ) : (
-        <Dropdown menu={{ items: more }} trigger={["click"]}>
-          <Button
-            icon={<EllipsisOutlined />}
-            disabled={isBusy}
-            aria-label={`Thêm lựa chọn với ${name}`}
-          />
-        </Dropdown>
       )}
+
+      <Dropdown menu={{ items: more }} trigger={["click"]}>
+        <Button
+          icon={<EllipsisOutlined />}
+          disabled={isBusy}
+          aria-label={`Thêm lựa chọn với ${name}`}
+        />
+      </Dropdown>
     </div>
   );
 }

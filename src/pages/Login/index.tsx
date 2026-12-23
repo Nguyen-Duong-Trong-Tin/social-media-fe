@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Form, Input, Button, Typography, Card } from "antd";
+import { Alert, Form, Input, Button, Typography, Card } from "antd";
+import dayjs from "dayjs";
 
 import { MailOutlined, LockOutlined } from "@ant-design/icons";
 
@@ -10,15 +11,22 @@ import { useAuth } from "../../contexts/AuthContext";
 import { getCookie, setCookie } from "../../helpers/cookies";
 import { getSafeRedirect, saveSession } from "../../helpers/session";
 import { loginUser } from "../../services/authApi";
-import { getErrorMessage } from "../../services/http";
+import { getErrorMessage, getErrors } from "../../services/http";
 
 const { Title, Text } = Typography;
 
 // The Java backend has no Google login yet
 const GOOGLE_LOGIN_ENABLED = false;
 
+interface ILock {
+  reason: string;
+  /** Empty when only an admin can end it. */
+  until: string;
+}
+
 const Login = () => {
   const [loading, setLoading] = useState(false);
+  const [lock, setLock] = useState<ILock | null>(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { refreshMe } = useAuth();
@@ -67,6 +75,7 @@ const Login = () => {
 
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
+    setLock(null);
 
     try {
       saveSession(await loginUser(values.email, values.password));
@@ -74,7 +83,12 @@ const Login = () => {
 
       navigate(redirectTo, { replace: true });
     } catch (error) {
-      toast.error(getErrorMessage(error, "Login failed. Please try again."));
+      const [code, reason = "", until = ""] = getErrors(error);
+      if (code === "USER_LOCKED") {
+        setLock({ reason, until });
+      } else {
+        toast.error(getErrorMessage(error, "Login failed. Please try again."));
+      }
     }
 
     setLoading(false);
@@ -94,6 +108,28 @@ const Login = () => {
               Welcome back — please login to your account
             </Text>
           </div>
+
+          {lock && (
+            <Alert
+              type="error"
+              showIcon
+              role="alert"
+              className="mb-4!"
+              title="Tài khoản của bạn đang bị khoá"
+              description={
+                <>
+                  {lock.reason && (
+                    <div className="break-words">Lý do: {lock.reason}</div>
+                  )}
+                  <div>
+                    {lock.until
+                      ? `Mở lại lúc ${dayjs(lock.until).format("HH:mm DD/MM/YYYY")}`
+                      : "Khoá đến khi quản trị viên mở lại"}
+                  </div>
+                </>
+              }
+            />
+          )}
 
           <Form layout="vertical" onFinish={onFinish}>
             <Form.Item
