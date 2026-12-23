@@ -1,33 +1,68 @@
-import { UserOutlined, MailOutlined, LockOutlined } from "@ant-design/icons";
+import {
+  UserOutlined,
+  MailOutlined,
+  LockOutlined,
+  PhoneOutlined,
+} from "@ant-design/icons";
 import { toast } from "react-toastify";
 import { useNavigate, Link } from "react-router-dom";
 import { Form, Input, Button, Typography, Card } from "antd";
 
-import { registerUser } from "../../services/authApi";
-import { getErrorMessage } from "../../services/http";
+import {
+  userCheckUserExistsEmail,
+  userCheckUserExistsPhone,
+} from "../../services/user";
+import { authRegister } from "../../services/auth";
 
 import "./Register.css";
 
 const { Title, Text } = Typography;
 
-type RegisterForm = {
-  fullName: string;
-  email: string;
-  password: string;
-  confirmPassword: string;
-};
-
 function Register() {
   const navigate = useNavigate();
 
-  const onFinish = async ({ fullName, email, password }: RegisterForm) => {
+  const onBlurEmail = async (
+    e: React.FocusEvent<HTMLInputElement, Element>
+  ) => {
     try {
-      await registerUser({ fullName, email, password });
+      const email = e.target.value;
+
+      await userCheckUserExistsEmail({ email });
+      toast.error("This email is exists.");
+    } catch (error) {
+      const { status } = error as unknown as { status: number };
+
+      if (status !== 404) {
+        toast.error("Something went wrong.");
+      }
+    }
+  };
+
+  const onBlurPhone = async (
+    e: React.FocusEvent<HTMLInputElement, Element>
+  ) => {
+    try {
+      const phone = e.target.value;
+
+      await userCheckUserExistsPhone({ phone });
+      toast.error("This phone is exists");
+    } catch (error) {
+      const { status } = error as unknown as { status: number };
+
+      if (status !== 404) {
+        toast.error("Something went wrong");
+      }
+    }
+  };
+
+  const onFinish = async (values: any) => {
+    try {
+      await authRegister(values);
 
       toast.success("Register successfully.");
       navigate("/login");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Something went wrong."));
+    } catch {
+      toast.error("Something went wrong.");
     }
   };
 
@@ -66,6 +101,25 @@ function Register() {
               <Input
                 prefix={<MailOutlined />}
                 placeholder="Enter your email"
+                onBlur={onBlurEmail}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="phone"
+              label="Phone Number"
+              rules={[
+                { required: true, message: "Please input your phone number!" },
+                {
+                  pattern: /^[0-9]{9,11}$/,
+                  message: "Phone number must be 9–11 digits!",
+                },
+              ]}
+            >
+              <Input
+                prefix={<PhoneOutlined />}
+                placeholder="Enter your phone number"
+                onBlur={onBlurPhone}
               />
             </Form.Item>
 

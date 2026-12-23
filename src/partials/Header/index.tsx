@@ -2,17 +2,10 @@ import { Badge, Button, Input } from "antd";
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import {
-  BellOutlined,
-  SearchOutlined,
-  TeamOutlined,
-  VideoCameraOutlined,
-} from "@ant-design/icons";
+import { BellOutlined, SearchOutlined } from "@ant-design/icons";
 import { toast } from "react-toastify";
-import { getCookie } from "@/helpers/cookies";
-import { useAuth } from "@/contexts/AuthContext";
+import { deleteCookie, getCookie } from "@/helpers/cookies";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { useSocialEvents } from "@/contexts/SocialEventsProvider";
 import NotificationType from "@/enums/notification.enum";
 import {
   findNotifications,
@@ -22,21 +15,18 @@ import {
   approveJoinRequestGroup,
   rejectJoinRequestGroup,
 } from "@/services/group";
-import { userFindUserByIds } from "@/services/user";
+import { findUserById, userFindUserByIds } from "@/services/user";
 import type { IUser } from "@/interfaces/user.interface";
-
-import HeaderAccountMenu from "./HeaderAccountMenu";
 
 import "./Header.css";
 
 function Header() {
   const navigate = useNavigate();
+  const userSlug = getCookie("userSlug");
   const accessToken = getCookie("accessToken");
   const userId = getCookie("userId");
   const [searchText, setSearchText] = useState("");
   const { counts, refreshCounts } = useNotifications();
-  const { friendRequestCount } = useSocialEvents();
-  const { logout } = useAuth();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<
     {
@@ -57,9 +47,14 @@ function Header() {
   >([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [senderById, setSenderById] = useState<Record<string, IUser>>({});
+  const [currentUser, setCurrentUser] = useState<IUser | null>(null);
 
   const navigateToHome = () => {
     navigate("/");
+  };
+
+  const navigateToMyProfile = () => {
+    navigate(`/profile/${userSlug}`);
   };
 
   const navigateToMyGroups = () => {
@@ -70,12 +65,12 @@ function Header() {
     navigate(`/friends`);
   };
 
-  const navigateToMeet = () => {
-    navigate(`/meet`);
-  };
+  const handleLogout = () => {
+    deleteCookie("userId");
+    deleteCookie("userSlug");
+    deleteCookie("accessToken");
+    deleteCookie("refreshToken");
 
-  const handleLogout = async () => {
-    await logout();
     navigate("/login");
   };
 
@@ -271,6 +266,24 @@ function Header() {
     fetchSenders();
   }, [accessToken, notifications, senderById]);
 
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      if (!accessToken || !userId) {
+        setCurrentUser(null);
+        return;
+      }
+
+      try {
+        const response = await findUserById({ accessToken, id: userId });
+        setCurrentUser(response.data?.data || null);
+      } catch {
+        setCurrentUser(null);
+      }
+    };
+
+    fetchCurrentUser();
+  }, [accessToken, userId]);
+
   return (
     <header className="header-container">
       {/* Logo */}
@@ -302,32 +315,25 @@ function Header() {
         <a className="header-nav-link" onClick={navigateToFriends}>
           Friends
         </a>
-        <a className="header-nav-link" onClick={navigateToMeet}>
-          <VideoCameraOutlined /> Họp
-        </a>
       </nav>
 
       <div className="header-actions">
-        <HeaderAccountMenu />
-        <Badge
-          count={friendRequestCount}
-          size="small"
-          offset={[-2, 2]}
-          overflowCount={99}
-        >
+        {currentUser && (
           <button
             type="button"
-            className="header-icon-btn"
-            onClick={navigateToFriends}
-            aria-label={
-              friendRequestCount
-                ? `Bạn bè, ${friendRequestCount} lời mời`
-                : "Bạn bè"
-            }
+            className="header-user"
+            onClick={navigateToMyProfile}
+            aria-label="Open your profile"
           >
-            <TeamOutlined />
+            <img
+              className="header-user-avatar"
+              src={currentUser.avatar}
+              alt={currentUser.fullName}
+              referrerPolicy="no-referrer"
+            />
+            <span className="header-user-name">{currentUser.fullName}</span>
           </button>
-        </Badge>
+        )}
         <div className="header-notifications">
           <Badge
             count={counts.total}

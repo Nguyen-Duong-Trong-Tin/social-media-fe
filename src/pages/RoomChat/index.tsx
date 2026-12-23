@@ -20,7 +20,6 @@ import {
 import { Card } from "@/components/ui/card";
 import { socket } from "@/services/socket";
 import { getCookie } from "@/helpers/cookies";
-import { startRingtone as playRingtone } from "@/helpers/sound";
 import { useNotifications } from "@/contexts/NotificationContext";
 import {
   findMessages,
@@ -123,7 +122,8 @@ function RoomChat() {
   const remoteStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-  const stopRingtoneRef = useRef<(() => void) | null>(null);
+  const ringtoneIntervalRef = useRef<number | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const screenVideoSenderRef = useRef<RTCRtpSender | null>(null);
   const screenAudioSenderRef = useRef<RTCRtpSender | null>(null);
@@ -153,16 +153,48 @@ function RoomChat() {
   };
 
   const stopRingtone = useCallback(() => {
-    stopRingtoneRef.current?.();
-    stopRingtoneRef.current = null;
+    if (ringtoneIntervalRef.current) {
+      window.clearInterval(ringtoneIntervalRef.current);
+      ringtoneIntervalRef.current = null;
+    }
   }, []);
+
+  const playTone = useCallback(
+    (frequency: number, durationMs: number, volume = 0.08) => {
+      try {
+        if (!audioContextRef.current) {
+          audioContextRef.current = new AudioContext();
+        }
+        const ctx = audioContextRef.current;
+        if (!ctx) return;
+
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        oscillator.frequency.value = frequency;
+        gainNode.gain.value = volume;
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + durationMs / 1000);
+      } catch {
+        // ignore audio errors
+      }
+    },
+    [],
+  );
 
   const startRingtone = useCallback(
     (type: "incoming" | "outgoing") => {
       stopRingtone();
-      stopRingtoneRef.current = playRingtone(type);
+      const frequency = type === "incoming" ? 520 : 420;
+      ringtoneIntervalRef.current = window.setInterval(() => {
+        playTone(frequency, 350);
+      }, 1200);
     },
-    [stopRingtone],
+    [playTone, stopRingtone],
   );
 
   const cleanupCall = useCallback(() => {
@@ -359,8 +391,6 @@ function RoomChat() {
     setIsCameraOff(false);
   };
 
-  // TODO: replace with useStartCall from "@/hooks/useStartCall" once this page gets its data from the Java
-  // backend. Until then the friend only has the id of the old Node backend, which cannot be called.
   const startCall = async (callType: "audio" | "video") => {
     if (!accessToken || !userId || !roomChatId) {
       toast.error("Unable to start call.");

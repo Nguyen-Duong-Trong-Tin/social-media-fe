@@ -21,6 +21,7 @@ import {
 type NotificationCounts = {
   total: number;
   messages: number;
+  friendRequests: number;
 };
 
 type NotificationContextValue = {
@@ -28,6 +29,7 @@ type NotificationContextValue = {
   refreshCounts: () => Promise<void>;
   setActiveRoomChatId: (roomChatId: string | null) => void;
   markMessagesRead: (roomChatId: string) => Promise<void>;
+  markFriendRequestsRead: () => Promise<void>;
 };
 
 const NotificationContext = createContext<NotificationContextValue | undefined>(
@@ -37,6 +39,7 @@ const NotificationContext = createContext<NotificationContextValue | undefined>(
 const defaultCounts: NotificationCounts = {
   total: 0,
   messages: 0,
+  friendRequests: 0,
 };
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
@@ -67,6 +70,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setCounts({
         total: data?.total ?? 0,
         messages: data?.byType?.message ?? 0,
+        friendRequests: data?.byType?.friend_request ?? 0,
       });
     } catch {
       setCounts(defaultCounts);
@@ -90,6 +94,20 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     },
     [auth.accessToken, auth.userId, refreshCounts],
   );
+
+  const markFriendRequestsRead = useCallback(async () => {
+    if (!auth.accessToken || !auth.userId) return;
+    try {
+      await markNotificationsRead({
+        accessToken: auth.accessToken,
+        userId: auth.userId,
+        type: NotificationType.friend_request,
+      });
+      await refreshCounts();
+    } catch {
+      return;
+    }
+  }, [auth.accessToken, auth.userId, refreshCounts]);
 
   useEffect(() => {
     refreshCounts();
@@ -121,6 +139,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           next.messages += 1;
         }
 
+        if (payload.type === NotificationType.friend_request) {
+          next.friendRequests += 1;
+        }
+
         return next;
       });
     };
@@ -138,8 +160,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       refreshCounts,
       setActiveRoomChatId,
       markMessagesRead,
+      markFriendRequestsRead,
     }),
-    [counts, refreshCounts, markMessagesRead],
+    [counts, refreshCounts, markFriendRequestsRead, markMessagesRead],
   );
 
   return (

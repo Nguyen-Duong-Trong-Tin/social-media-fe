@@ -3,13 +3,11 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { Badge } from "antd";
 import { MessageOutlined } from "@ant-design/icons";
 
-import AnnouncementBar from "@/partials/AnnouncementBar";
 import Footer from "@/partials/Footer";
 
 import Header from "../partials/Header";
-import { getCookie } from "../helpers/cookies";
-import { getLoginUrl } from "../helpers/session";
-import { verifyToken } from "../services/authApi";
+import { deleteCookie, getCookie, setCookie } from "../helpers/cookies";
+import { authRefreshToken, authVerifyAccessToken } from "../services/auth";
 import { useNotifications } from "@/contexts/NotificationContext";
 
 import "./layoutDefault.css";
@@ -19,20 +17,42 @@ function LayoutDefault() {
   const { counts } = useNotifications();
 
   useEffect(() => {
-    if (!getCookie("accessToken")) {
-      navigate(getLoginUrl(), { replace: true });
-      return;
-    }
+    const checkAuth = async () => {
+      // Check access token
+      try {
+        const accessToken = getCookie("accessToken");
 
-    // http.ts refreshes an expired token and goes to the login page when the session is over
-    verifyToken().catch(() => undefined);
+        await authVerifyAccessToken({
+          accessToken,
+        });
+      } catch (e) {
+        const { status } = e as { status: number };
+
+        // Refresh token
+        if (status !== 500) {
+          try {
+            const refreshToken = getCookie("refreshToken");
+            const {
+              data: { data },
+            } = await authRefreshToken({ refreshToken });
+
+            setCookie("accessToken", data.accessToken, 3);
+          } catch {
+            deleteCookie("accessToken");
+            deleteCookie("refreshToken");
+
+            navigate("/login");
+          }
+        }
+      }
+    };
+    checkAuth();
   }, [navigate]);
 
   return (
     <>
       <div className="layout-wrapper">
         <Header />
-        <AnnouncementBar />
 
         <main className="layout-content">
           <div className="container">

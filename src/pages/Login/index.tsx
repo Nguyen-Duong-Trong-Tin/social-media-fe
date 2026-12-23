@@ -1,93 +1,82 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Alert, Form, Input, Button, Typography, Card } from "antd";
-import dayjs from "dayjs";
+import { useNavigate, Link } from "react-router-dom";
+import { Form, Input, Button, Typography, Card } from "antd";
 
 import { MailOutlined, LockOutlined } from "@ant-design/icons";
 
 import "./Login.css";
-import { useAuth } from "../../contexts/AuthContext";
+import { authLogin } from "../../services/auth";
 import { getCookie, setCookie } from "../../helpers/cookies";
-import { getSafeRedirect, saveSession } from "../../helpers/session";
-import { loginUser } from "../../services/authApi";
-import { getErrorMessage, getErrors } from "../../services/http";
 
 const { Title, Text } = Typography;
 
-// The Java backend has no Google login yet
-const GOOGLE_LOGIN_ENABLED = false;
-
-interface ILock {
-  reason: string;
-  /** Empty when only an admin can end it. */
-  until: string;
-}
-
 const Login = () => {
   const [loading, setLoading] = useState(false);
-  const [lock, setLock] = useState<ILock | null>(null);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { refreshMe } = useAuth();
-  const redirectTo = getSafeRedirect(searchParams.get("redirect"));
   const backendV1 = import.meta.env.VITE_BACKEND_V1;
 
   useEffect(() => {
     const checkAuth = async () => {
-      if (GOOGLE_LOGIN_ENABLED) {
-        const params = new URLSearchParams(window.location.search);
-        const accessToken = params.get("accessToken");
-        const refreshToken = params.get("refreshToken");
-        const userId = params.get("userId");
-        const userSlug = params.get("userSlug");
-        const error = params.get("error");
+      const params = new URLSearchParams(window.location.search);
+      const accessToken = params.get("accessToken");
+      const refreshToken = params.get("refreshToken");
+      const userId = params.get("userId");
+      const userSlug = params.get("userSlug");
+      const error = params.get("error");
 
-        if (error) {
-          if (error === "account_exists_local") {
-            toast.error("Email already registered. Please login with email.");
-          } else if (error === "inactive_account") {
-            toast.error("Your account is inactive. Please contact support.");
-          } else {
-            toast.error("Google login failed. Please try again.");
-          }
-          window.history.replaceState({}, document.title, "/login");
-          return;
+      if (error) {
+        if (error === "account_exists_local") {
+          toast.error("Email already registered. Please login with email.");
+        } else if (error === "inactive_account") {
+          toast.error("Your account is inactive. Please contact support.");
+        } else {
+          toast.error("Google login failed. Please try again.");
         }
-
-        if (accessToken && refreshToken && userId && userSlug) {
-          setCookie("userId", userId, 3);
-          setCookie("userSlug", userSlug, 3);
-          setCookie("accessToken", accessToken, 3);
-          setCookie("refreshToken", refreshToken, 90);
-          navigate("/");
-          return;
-        }
+        window.history.replaceState({}, document.title, "/login");
+        return;
       }
 
-      // A refresh token alone cannot be exchanged for a new access token
-      if (getCookie("accessToken")) {
-        navigate(redirectTo, { replace: true });
+      if (accessToken && refreshToken && userId && userSlug) {
+        setCookie("userId", userId, 3);
+        setCookie("userSlug", userSlug, 3);
+        setCookie("accessToken", accessToken, 3);
+        setCookie("refreshToken", refreshToken, 90);
+        navigate("/");
+        return;
+      }
+
+      const accessTokenCookie = getCookie("accessToken");
+      const refreshTokenCookie = getCookie("refreshToken");
+
+      if (accessTokenCookie || refreshTokenCookie) {
+        navigate("/");
       }
     };
     checkAuth();
-  }, [navigate, redirectTo]);
+  }, [navigate]);
 
   const onFinish = async (values: { email: string; password: string }) => {
     setLoading(true);
-    setLock(null);
 
     try {
-      saveSession(await loginUser(values.email, values.password));
-      await refreshMe();
+      const {
+        data: { data },
+      } = await authLogin(values);
 
-      navigate(redirectTo, { replace: true });
-    } catch (error) {
-      const [code, reason = "", until = ""] = getErrors(error);
-      if (code === "USER_LOCKED") {
-        setLock({ reason, until });
+      setCookie("userId", data.userId, 3);
+      setCookie("userSlug", data.userSlug, 3);
+      setCookie("accessToken", data.accessToken, 3);
+      setCookie("refreshToken", data.refreshToken, 90);
+
+      navigate("/");
+    } catch (error: any) {
+      const message: string | undefined = error?.response?.data?.message;
+
+      if (message === "Account is inactive") {
+        toast.error("Your account is inactive. Please contact support.");
       } else {
-        toast.error(getErrorMessage(error, "Login failed. Please try again."));
+        toast.error("Login failed. Please check your credentials.");
       }
     }
 
@@ -108,28 +97,6 @@ const Login = () => {
               Welcome back — please login to your account
             </Text>
           </div>
-
-          {lock && (
-            <Alert
-              type="error"
-              showIcon
-              role="alert"
-              className="mb-4!"
-              title="Tài khoản của bạn đang bị khoá"
-              description={
-                <>
-                  {lock.reason && (
-                    <div className="break-words">Lý do: {lock.reason}</div>
-                  )}
-                  <div>
-                    {lock.until
-                      ? `Mở lại lúc ${dayjs(lock.until).format("HH:mm DD/MM/YYYY")}`
-                      : "Khoá đến khi quản trị viên mở lại"}
-                  </div>
-                </>
-              }
-            />
-          )}
 
           <Form layout="vertical" onFinish={onFinish}>
             <Form.Item
@@ -182,19 +149,15 @@ const Login = () => {
             </Form.Item>
           </Form>
 
-          {GOOGLE_LOGIN_ENABLED && (
-            <>
-              <div className="login-divider">or</div>
+          <div className="login-divider">or</div>
 
-              <Button
-                type="default"
-                className="login-btn login-btn-google"
-                onClick={onGoogleLogin}
-              >
-                Continue with Google
-              </Button>
-            </>
-          )}
+          <Button
+            type="default"
+            className="login-btn login-btn-google"
+            onClick={onGoogleLogin}
+          >
+            Continue with Google
+          </Button>
 
           <div className="login-footer">
             <Text>
