@@ -7,6 +7,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { NotificationProvider } from "./contexts/NotificationContext";
 import { RealtimeProvider } from "./contexts/RealtimeContext";
 import { MeetingEventsProvider } from "./contexts/MeetingEventsProvider";
+import { SocialEventsProvider } from "./contexts/SocialEventsProvider";
 
 import "./App.css";
 
@@ -28,7 +29,9 @@ function App() {
         <RealtimeProvider>
           <NotificationProvider>
             <MeetingEventsProvider>
-              <Outlet />
+              <SocialEventsProvider>
+                <Outlet />
+              </SocialEventsProvider>
             </MeetingEventsProvider>
           </NotificationProvider>
         </RealtimeProvider>

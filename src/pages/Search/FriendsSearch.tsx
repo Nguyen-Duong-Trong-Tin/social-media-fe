@@ -1,90 +1,140 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { findUsers } from "@/services/user";
-import { getCookie } from "@/helpers/cookies";
-import type { IUser } from "@/interfaces/user.interface";
+import FriendshipButton from "@/components/FriendshipButton";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { IRelationship } from "@/interfaces/friend.interface";
+import type { IUserBrief } from "@/interfaces/meeting.interface";
+import UserAvatar from "@/pages/Meet/components/UserAvatar";
+import { getRelationships } from "@/services/friendApi";
+import { searchUsers } from "@/services/userApi";
+
+const MIN_LENGTH = 2;
+const MAX_RESULTS = 20;
+
+interface FoundUser {
+  user: IUserBrief;
+  relationship: IRelationship;
+}
+
+const findPeople = async (query: string): Promise<FoundUser[]> => {
+  const users = await searchUsers(query, MAX_RESULTS);
+  if (!users.length) return [];
+  const relationships = await getRelationships(users.map(({ id }) => id));
+  const byUserId = new Map(relationships.map((item) => [item.userId, item]));
+  return users.flatMap((user) => {
+    const relationship = byUserId.get(user.id);
+    return relationship ? [{ user, relationship }] : [];
+  });
+};
 
 interface FriendsSearchProps {
   query: string;
 }
 
 function FriendsSearch({ query }: FriendsSearchProps) {
-  const accessToken = getCookie("accessToken");
-  const [users, setUsers] = useState<IUser[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [people, setPeople] = useState<FoundUser[]>([]);
+  const [status, setStatus] = useState<"loading" | "done" | "failed">("done");
+
+  const keyword = query.trim();
+  const isTooShort = keyword.length < MIN_LENGTH;
 
   useEffect(() => {
-    const fetchApi = async () => {
-      if (!query.trim()) {
-        setUsers([]);
-        return;
-      }
+    setPeople([]);
+    if (isTooShort) {
+      setStatus("done");
+      return;
+    }
 
-      try {
-        setLoading(true);
-        const {
-          data: {
-            data: { users },
-          },
-        } = await findUsers({
-          accessToken,
-          filter: { fullName: query },
-          page: 1,
-          limit: 20,
-        });
-
-        setUsers(users.items);
-      } catch {
-        setUsers([]);
-      } finally {
-        setLoading(false);
-      }
+    let ignore = false;
+    setStatus("loading");
+    findPeople(keyword)
+      .then((found) => {
+        if (ignore) return;
+        setPeople(found);
+        setStatus("done");
+      })
+      .catch(() => {
+        if (!ignore) setStatus("failed");
+      });
+    return () => {
+      ignore = true;
     };
+  }, [keyword, isTooShort]);
 
-    fetchApi();
-  }, [accessToken, query]);
+  const message = isTooShort
+    ? `Nhập ít nhất ${MIN_LENGTH} ký tự để tìm người.`
+    : status === "loading"
+      ? "Đang tìm…"
+      : status === "failed"
+        ? "Không tìm được. Hãy thử lại."
+        : people.length
+          ? ""
+          : "Không tìm thấy ai.";
+
+  const showRelationship = (relationship: IRelationship) =>
+    setPeople((current) =>
+      current.map((item) =>
+        item.user.id === relationship.userId ? { ...item, relationship } : item,
+      ),
+    );
 
   return (
     <Card className="search-card">
       <CardHeader>
-        <CardTitle>Friends</CardTitle>
-        <CardDescription>Search results for profiles</CardDescription>
+        <CardTitle>Mọi người</CardTitle>
+        <CardDescription>Tìm theo tên hoặc email đầy đủ</CardDescription>
       </CardHeader>
       <CardContent>
-        {loading && <div className="text-gray-500">Loading profiles...</div>}
+        {message && <div className="text-gray-500">{message}</div>}
 
-        {!loading && users.length === 0 && (
-          <div className="text-gray-500">No profiles found.</div>
-        )}
-
-        <div className="search-user-grid">
-          {users.map((user) => (
-            <Link
-              key={user._id}
-              to={`/profile/${user.slug}`}
-              className="search-user-card"
+        <ul
+          aria-label="Người tìm thấy"
+          className="m-0 flex list-none flex-col gap-3 p-0"
+        >
+          {people.map(({ user, relationship }) => (
+            <li
+              key={user.id}
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 p-3"
             >
-              <img
-                src={
-                  user.avatar
-                    ? user.avatar
-                    : "https://aic.com.vn/wp-content/uploads/2024/10/avatar-fb-mac-dinh-2.jpg"
-                }
-                alt={user.fullName}
+              <UserAvatar
+                userId={user.id}
+                name={user.fullName}
+                avatar={user.avatar}
+                size={52}
               />
-              <div>
-                <div className="name">{user.fullName}</div>
-                <div className="meta">{user.email}</div>
+              <div className="min-w-32 flex-1">
+                <Link
+                  to={`/profile/${user.slug}`}
+                  className="block truncate font-semibold hover:underline!"
+                >
+                  {user.fullName}
+                </Link>
+                {relationship.mutualFriendCount > 0 && (
+                  <span className="text-sm text-gray-500">
+                    {relationship.mutualFriendCount} bạn chung
+                  </span>
+                )}
               </div>
-            </Link>
+              <FriendshipButton
+                userId={user.id}
+                name={user.fullName}
+                avatar={user.avatar}
+                relationship={relationship}
+                onChange={showRelationship}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       </CardContent>
     </Card>
   );
 }
 
 export default FriendsSearch;
-

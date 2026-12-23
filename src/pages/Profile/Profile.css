@@ -43,14 +43,6 @@
   justify-content: center;
 }
 
-.profile-page .profile-actions {
-  display: flex;
-  justify-content: center;
-  margin-top: 12px;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 .profile-body {
   margin-top: 24px;
 }
@@ -157,45 +149,6 @@
   font-size: 12px;
   color: #64748b;
   margin: 0;
-}
-
-.profile-friend-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.profile-friend-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.profile-friend-item:hover {
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
-  transform: translateY(-2px);
-}
-
-.profile-friend-item img {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.profile-friend-item .name {
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.profile-friend-item .meta {
-  font-size: 12px;
-  color: #64748b;
 }
 
 .profile-article-grid {

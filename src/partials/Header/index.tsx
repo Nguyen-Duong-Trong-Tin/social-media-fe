@@ -5,12 +5,14 @@ import { useState } from "react";
 import {
   BellOutlined,
   SearchOutlined,
+  TeamOutlined,
   VideoCameraOutlined,
 } from "@ant-design/icons";
 import { toast } from "react-toastify";
 import { getCookie } from "@/helpers/cookies";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useSocialEvents } from "@/contexts/SocialEventsProvider";
 import NotificationType from "@/enums/notification.enum";
 import {
   findNotifications,
@@ -32,6 +34,7 @@ function Header() {
   const userId = getCookie("userId");
   const [searchText, setSearchText] = useState("");
   const { counts, refreshCounts } = useNotifications();
+  const { friendRequestCount } = useSocialEvents();
   const { logout } = useAuth();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<
@@ -343,6 +346,25 @@ function Header() {
             <span className="header-user-name">{currentUser.fullName}</span>
           </button>
         )}
+        <Badge
+          count={friendRequestCount}
+          size="small"
+          offset={[-2, 2]}
+          overflowCount={99}
+        >
+          <button
+            type="button"
+            className="header-icon-btn"
+            onClick={navigateToFriends}
+            aria-label={
+              friendRequestCount
+                ? `Bạn bè, ${friendRequestCount} lời mời`
+                : "Bạn bè"
+            }
+          >
+            <TeamOutlined />
+          </button>
+        </Badge>
         <div className="header-notifications">
           <Badge
             count={counts.total}
