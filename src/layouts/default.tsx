@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { Badge } from "antd";
 import { MessageOutlined } from "@ant-design/icons";
 
+import AnnouncementBar from "@/partials/AnnouncementBar";
 import Footer from "@/partials/Footer";
 
 import Header from "../partials/Header";
@@ -31,6 +32,7 @@ function LayoutDefault() {
     <>
       <div className="layout-wrapper">
         <Header />
+        <AnnouncementBar />
 
         <main className="layout-content">
           <div className="container">
