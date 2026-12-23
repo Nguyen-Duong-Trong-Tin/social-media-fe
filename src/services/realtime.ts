@@ -1,16 +1,41 @@
 import { Client } from "@stomp/stompjs";
 
 import { getCookie } from "@/helpers/cookies";
-import type { MeetingEvent } from "@/interfaces/realtime.interface";
+import type { MeetingEvent, SocialEvent } from "@/interfaces/realtime.interface";
 
 import { verifyToken } from "./authApi";
 
-const MEETING_QUEUE = "/user/queue/meetings";
-
-type MeetingEventHandler = (event: MeetingEvent) => void;
+type EventHandler<T> = (event: T) => void;
 type ConnectionHandler = (connected: boolean) => void;
 
-const meetingEventHandlers = new Set<MeetingEventHandler>();
+/** Every handler of a queue shares one subscription. */
+const createQueue = <T>(destination: string) => {
+  const handlers = new Set<EventHandler<T>>();
+
+  return {
+    subscribe: () => {
+      client.subscribe(destination, ({ body }) => {
+        const event = JSON.parse(body) as T;
+        handlers.forEach((handler) => {
+          try {
+            handler(event);
+          } catch (error) {
+            console.error(error);
+          }
+        });
+      });
+    },
+    listen: (handler: EventHandler<T>) => {
+      handlers.add(handler);
+      return () => {
+        handlers.delete(handler);
+      };
+    },
+  };
+};
+
+const meetingQueue = createQueue<MeetingEvent>("/user/queue/meetings");
+const socialQueue = createQueue<SocialEvent>("/user/queue/social");
 const connectionHandlers = new Set<ConnectionHandler>();
 
 let isRefused = false;
@@ -37,16 +62,8 @@ const client = new Client({
 
   // Runs after every reconnect too, and the subscriptions of the old connection are gone
   onConnect: () => {
-    client.subscribe(MEETING_QUEUE, ({ body }) => {
-      const event = JSON.parse(body) as MeetingEvent;
-      meetingEventHandlers.forEach((handler) => {
-        try {
-          handler(event);
-        } catch (error) {
-          console.error(error);
-        }
-      });
-    });
+    meetingQueue.subscribe();
+    socialQueue.subscribe();
     emitConnection(true);
   },
 
@@ -64,13 +81,10 @@ export const disconnectRealtime = () => {
   emitConnection(false);
 };
 
-/** Every handler shares one subscription. Returns the function that stops listening. */
-export const onMeetingEvent = (handler: MeetingEventHandler) => {
-  meetingEventHandlers.add(handler);
-  return () => {
-    meetingEventHandlers.delete(handler);
-  };
-};
+/** Returns the function that stops listening, also below. */
+export const onMeetingEvent = meetingQueue.listen;
+
+export const onSocialEvent = socialQueue.listen;
 
 export const onRealtimeConnection = (handler: ConnectionHandler) => {
   connectionHandlers.add(handler);

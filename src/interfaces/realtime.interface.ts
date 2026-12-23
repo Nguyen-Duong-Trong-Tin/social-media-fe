@@ -1,4 +1,5 @@
-import type { MeetingAdmissionStatus } from "./meeting.interface";
+import type { IFriendRequest } from "./friend.interface";
+import type { IUserBrief, MeetingAdmissionStatus } from "./meeting.interface";
 
 type NoData = Record<string, never>;
 
@@ -77,6 +78,25 @@ export type MeetingEvent<T extends MeetingEventType = MeetingEventType> = {
     type: K;
     meetingCode: string;
     data: IMeetingEventData[K];
+    sentAt: string;
+  };
+}[T];
+
+/** Data of every event the backend sends to /user/queue/social. */
+export interface ISocialEventData {
+  FRIEND_REQUEST_RECEIVED: { request: IFriendRequest };
+  /** userId is the sender, who changed their mind. */
+  FRIEND_REQUEST_CANCELED: { requestId: number; userId: number };
+  FRIEND_REQUEST_ACCEPTED: { user: IUserBrief; mutualFriendCount: number };
+}
+
+export type SocialEventType = keyof ISocialEventData;
+
+/** Checking `type` narrows `data`. */
+export type SocialEvent<T extends SocialEventType = SocialEventType> = {
+  [K in T]: {
+    type: K;
+    data: ISocialEventData[K];
     sentAt: string;
   };
 }[T];
